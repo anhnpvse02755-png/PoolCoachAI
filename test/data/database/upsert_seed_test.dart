@@ -23,14 +23,14 @@ void main() {
   tearDown(() => db.close());
 
   group('nạp seed lần đầu', () {
-    test('ra đủ 19 bài tập và 11 bài đọc', () async {
+    test('ra đủ 19 bài tập và 18 bài đọc', () async {
       await upsertSeed(db);
 
       final drills = await db.select(db.drillRows).get();
       final articles = await db.select(db.knowledgeRows).get();
 
       expect(drills.length, 19);
-      expect(articles.length, 11);
+      expect(articles.length, 18);
     });
 
     test('mọi bài tập đọc lên lại đúng là bài trong seed', () async {
@@ -71,13 +71,15 @@ void main() {
       await upsertSeed(db);
 
       expect((await db.select(db.drillRows).get()).length, 19);
-      expect((await db.select(db.knowledgeRows).get()).length, 11);
+      expect((await db.select(db.knowledgeRows).get()).length, 18);
     });
 
     test('bản ghi cũ trên máy đã cài bị bản trong mã ghi đè', () async {
       // Dựng lại đúng tình huống đã xảy ra thật: máy cài trước đợt sửa
       // đang giữ d8 ở nhóm A băng, trong khi mã đã chuyển sang Cân bi.
-      await db.into(db.drillRows).insert(
+      await db
+          .into(db.drillRows)
+          .insert(
             DrillRowsCompanion.insert(
               id: 'd8',
               cat: SkillCategory.kick.name,
@@ -92,9 +94,9 @@ void main() {
 
       await upsertSeed(db);
 
-      final row = await (db.select(db.drillRows)
-            ..where((t) => t.id.equals('d8')))
-          .getSingle();
+      final row = await (db.select(
+        db.drillRows,
+      )..where((t) => t.id.equals('d8'))).getSingle();
       final back = toDrill(row);
       final fromSeed = seedDrills.firstWhere((d) => d.id == 'd8');
 
@@ -105,7 +107,9 @@ void main() {
     });
 
     test('nạp seed không đụng tới log người chơi đã ghi', () async {
-      await db.into(db.drillLogRows).insert(
+      await db
+          .into(db.drillLogRows)
+          .insert(
             toDrillLogRow(
               DrillLog(
                 id: 'log-cua-nguoi-choi',

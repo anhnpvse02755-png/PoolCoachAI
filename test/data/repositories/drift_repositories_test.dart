@@ -32,56 +32,73 @@ void main() {
       expect(logs.map((l) => l.id).toList(), ['cu-nhat', 'giua', 'moi-nhat']);
     });
 
-    test('ghi thêm một log thì stream bắn lại ngay, không cần gọi lại', () async {
-      final repo = DriftDrillLogRepository(db, userId: 'u1');
-      final emissions = <List<DrillLog>>[];
-      final sub = repo.watchAll().listen(emissions.add);
-      addTearDown(sub.cancel);
+    test(
+      'ghi thêm một log thì stream bắn lại ngay, không cần gọi lại',
+      () async {
+        final repo = DriftDrillLogRepository(db, userId: 'u1');
+        final emissions = <List<DrillLog>>[];
+        final sub = repo.watchAll().listen(emissions.add);
+        addTearDown(sub.cancel);
 
-      // Lần bắn đầu: bảng còn rỗng.
-      await pumpEventQueue();
-      expect(emissions.last, isEmpty);
+        // Lần bắn đầu: bảng còn rỗng.
+        await pumpEventQueue();
+        expect(emissions.last, isEmpty);
 
-      await repo.add(logAt('l1', DateTime(2026, 9, 20)));
-      await pumpEventQueue();
+        await repo.add(logAt('l1', DateTime(2026, 9, 20)));
+        await pumpEventQueue();
 
-      expect(emissions.last.length, 1);
-      expect(emissions.last.single.id, 'l1');
-    });
+        expect(emissions.last.length, 1);
+        expect(emissions.last.single.id, 'l1');
+      },
+    );
 
-    test('log ghi xuống rồi đọc lên vẫn còn nguyên sau khi đóng truy vấn',
-        () async {
-      final repo = DriftDrillLogRepository(db, userId: 'u1');
-      await repo.add(
-        DrillLog(
-          id: 'l1',
-          drillId: 'd3',
-          date: DateTime(2026, 9, 21, 9, 15),
-          score: 22,
-          notes: 'Ghi chú',
-        ),
-      );
+    test(
+      'log ghi xuống rồi đọc lên vẫn còn nguyên sau khi đóng truy vấn',
+      () async {
+        final repo = DriftDrillLogRepository(db, userId: 'u1');
+        await repo.add(
+          DrillLog(
+            id: 'l1',
+            drillId: 'd3',
+            date: DateTime(2026, 9, 21, 9, 15),
+            score: 22,
+            notes: 'Ghi chú',
+          ),
+        );
 
-      final log = (await repo.watchAll().first).single;
+        final log = (await repo.watchAll().first).single;
 
-      expect(log.drillId, 'd3');
-      expect(log.date, DateTime(2026, 9, 21, 9, 15));
-      expect(log.score, 22);
-      expect(log.attempts, isNull);
-      expect(log.notes, 'Ghi chú');
-    });
+        expect(log.drillId, 'd3');
+        expect(log.date, DateTime(2026, 9, 21, 9, 15));
+        expect(log.score, 22);
+        expect(log.attempts, isNull);
+        expect(log.notes, 'Ghi chú');
+      },
+    );
 
     test('chỉ thấy buổi tập của đúng người', () async {
-      await DriftDrillLogRepository(db, userId: 'u1').add(logAt('cua-an', DateTime(2026, 9, 20)));
-      await DriftDrillLogRepository(db, userId: 'u2').add(logAt('cua-binh', DateTime(2026, 9, 21)));
+      await DriftDrillLogRepository(
+        db,
+        userId: 'u1',
+      ).add(logAt('cua-an', DateTime(2026, 9, 20)));
+      await DriftDrillLogRepository(
+        db,
+        userId: 'u2',
+      ).add(logAt('cua-binh', DateTime(2026, 9, 21)));
 
-      final logs = await DriftDrillLogRepository(db, userId: 'u1').watchAll().first;
+      final logs = await DriftDrillLogRepository(
+        db,
+        userId: 'u1',
+      ).watchAll().first;
 
       expect(logs.map((l) => l.id), ['cua-an']);
     });
 
     test('ghi mới thì chưa đồng bộ', () async {
-      await DriftDrillLogRepository(db, userId: 'u1').add(logAt('moi', DateTime(2026, 9, 20)));
+      await DriftDrillLogRepository(
+        db,
+        userId: 'u1',
+      ).add(logAt('moi', DateTime(2026, 9, 20)));
 
       final row = (await db.select(db.drillLogRows).get()).single;
       expect(row.userId, 'u1');
@@ -97,7 +114,7 @@ void main() {
       final articles = await DriftKnowledgeRepository(db).watchAll().first;
 
       expect(drills.length, 19);
-      expect(articles.length, 11);
+      expect(articles.length, 18);
       expect(drills.every((d) => d.steps.isNotEmpty), isTrue);
     });
 

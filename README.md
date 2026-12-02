@@ -12,7 +12,7 @@ Vòng lặp cốt lõi: **Đánh giá → Học → Tập → Chơi → Phân t�
 
 - Đăng nhập, hồ sơ người chơi, đánh giá kỹ năng và hạng.
 - Thư viện bài tập, ghi kết quả buổi tập, đồng hồ/lịch tập và Lộ trình cá nhân.
-- Thư viện Kiến thức; hiện có 11 bài seed trong app, gồm 5 bài mới tóm lược các mục áp phê từ từ điển.
+- Thư viện Kiến thức; hiện có 18 bài seed, gồm các bài kỹ thuật bi và điều bi được tóm lược nguyên bản, có dẫn nguồn tham khảo.
 - Ghi trận 8/9/10 bi và ghi cú theo từng ván; phân tích trận được dùng trong Statistics, Intelligence, Coach và Lộ trình.
 - Thống kê luyện tập/trận đấu, hồ sơ cơ và đồng bộ dữ liệu theo tài khoản.
 - Coach Chat qua dịch vụ riêng dùng Ollama local; mô hình chỉ diễn giải dữ kiện đã tính, không tự quyết định đánh giá hay hạng.

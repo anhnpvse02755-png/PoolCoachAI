@@ -149,4 +149,125 @@ const seedKnowledge = <KnowledgeArticle>[
         'và mức áp phê; nếu bù quá nhiều, bi cái sẽ lệch sang phía ngược '
         'lại. Tham khảo: Dr. Dave Alciatore, Billiards Digest.',
   ),
+  KnowledgeArticle(
+    id: 'k12',
+    cat: SkillCategory.aiming,
+    title: 'Quy trình ngắm trước mỗi cú đánh',
+    body:
+        'Trước khi vào tư thế, quyết định ba việc: góc đánh, tốc độ và '
+        'điểm chạm trên bi cái. Sau đó ngắm, căn cơ, vào thế và thực hiện '
+        'một chuỗi chuẩn bị nhất quán, có mục đích. Nếu khi đã cúi xuống '
+        'mà đường ngắm sai rõ rệt, hãy đứng lên và bắt đầu lại thay vì '
+        'chỉnh lớn ngay trong tư thế. Luyện cùng một quy trình giúp giảm '
+        'những thay đổi ngẫu nhiên giữa các cú. '
+        'Nguồn tham khảo: Dr. Dave Alciatore, '
+        'https://drdavepoolinfo.com/faq/pre-shot-routine/definition/ và '
+        'https://drdavepoolinfo.com/faq/pre-shot-routine/best-practices/.',
+    relatedDrillIds: ['d1', 'd2'],
+  ),
+  KnowledgeArticle(
+    id: 'k13',
+    cat: SkillCategory.position,
+    title: 'Stun và đường tiếp tuyến 90 độ',
+    body:
+        'Stun là trạng thái bi cái trượt không có xoáy lên hoặc xoáy '
+        'xuống ngay lúc chạm bi mục tiêu. Với cú cắt stun, bi cái rời va '
+        'chạm theo đường tiếp tuyến, vuông góc với đường nối tâm hai bi; '
+        'đây là mốc để dự đoán vị trí bi cái. Cú thẳng có stun là stop: '
+        'bi cái dừng gần điểm va chạm. Ma sát mặt bàn làm xoáy dưới mất '
+        'dần trên đường tới bi mục tiêu, nên khoảng cách và tốc độ quyết '
+        'định cú đánh có còn stun lúc va chạm hay không. Hãy xem quy tắc '
+        '90 độ như mốc dự đoán, không phải bảo đảm tuyệt đối khi có áp '
+        'phê, cơ nâng hoặc điều kiện bàn khác nhau. '
+        'Nguồn tham khảo: Dr. Dave Alciatore, '
+        'https://drdavepoolinfo.com/faq/stun/shot/ và '
+        'https://drdavepoolinfo.com/faq/stun/90-degree-rule/.',
+    relatedDrillIds: ['d3'],
+  ),
+  KnowledgeArticle(
+    id: 'k14',
+    cat: SkillCategory.position,
+    title: 'Điều chỉnh cu lê và trô theo khoảng cách',
+    body:
+        'Vị trí chạm cao hoặc thấp chỉ là điểm bắt đầu: ma sát nỉ làm '
+        'xoáy thay đổi khi bi cái đi tới bi mục tiêu. Cú chạm xa hoặc '
+        'chậm có thể khiến bi cái chuyển sang lăn tự nhiên trước va chạm; '
+        'cú nhanh hoặc gần nhạy hơn với độ cao đầu cơ. Muốn trô xa hơn '
+        'thường cần chạm thấp và truyền lực đủ, nhưng tránh sát giới hạn '
+        'trượt cơ vì dễ đánh hụt và khó kiểm soát. Thay đổi từng yếu tố '
+        'một, giữ khoảng cách và lực tương tự, rồi ghi lại vị trí bi cái '
+        'sau va chạm. '
+        'Nguồn tham khảo: Dr. Dave Alciatore, '
+        'https://drdavepoolinfo.com/faq/draw/physics-advice/ và '
+        'https://drdavepoolinfo.com/faq/follow/effects/.',
+    relatedDrillIds: ['d4', 'd5'],
+  ),
+  KnowledgeArticle(
+    id: 'k15',
+    cat: SkillCategory.position,
+    title: 'Kiểm soát tốc độ bằng cú đánh nhất quán',
+    body:
+        'Khi cần đánh nhẹ, rút ngắn nhịp đưa cơ ra sau nhưng vẫn hoàn tất '
+        'cú đẩy xuyên qua bi cái; đừng giảm tốc đột ngột ngay trước lúc '
+        'chạm bi. Trước khi đánh, chọn vùng dừng đủ rộng thay vì cố đưa '
+        'bi cái tới một điểm nhỏ khó đạt. Luyện một đường bi với vài mức '
+        'lực, dùng cùng tư thế và nhịp cơ, rồi so khoảng cách lăn. Tốc độ '
+        'còn chịu ảnh hưởng của nỉ, băng và xoáy, nên cần hiệu chỉnh khi '
+        'đổi bàn. '
+        'Nguồn tham khảo: Dr. Dave Alciatore, '
+        'https://drdavepoolinfo.com/faq/speed/advice/ và '
+        'https://drdavepoolinfo.com/faq/cue-ball-control/speed/.',
+    relatedDrillIds: ['d3', 'd10'],
+  ),
+  KnowledgeArticle(
+    id: 'k16',
+    cat: SkillCategory.kick,
+    title: 'Phân biệt A băng và cân bi',
+    body:
+        'Ở cú A băng (kick), bi cái chạm một hay nhiều băng trước khi '
+        'chạm bi mục tiêu. Ở cú cân bi (bank), bi cái chạm bi mục tiêu '
+        'trước, rồi chính bi mục tiêu bật băng hướng tới lỗ. Thứ tự chạm '
+        'quyết định bi nào cần ngắm qua băng. Trong cả hai trường hợp, '
+        'quy tắc góc tới gần bằng góc phản xạ chỉ là điểm xuất phát: tốc '
+        'độ, độ lăn, xoáy và độ nảy của băng có thể làm đường bi khác đi. '
+        'Luyện riêng từng loại và quan sát sai lệch trên chính chiếc bàn '
+        'đang chơi. '
+        'Nguồn tham khảo: Dr. Dave Alciatore, '
+        'https://drdavepoolinfo.com/glossary/ và '
+        'https://drdavepoolinfo.com/faq/bank-kick/.',
+    relatedDrillIds: ['d8', 'd9'],
+  ),
+  KnowledgeArticle(
+    id: 'k17',
+    cat: SkillCategory.bank,
+    title: 'Hệ thống kim cương cần hiệu chỉnh theo bàn',
+    body:
+        'Các hệ thống dùng kim cương tạo ra mốc ngắm ban đầu cho cú '
+        'A băng hoặc cân bi; chúng không tự tính hết tốc độ, xoáy, độ '
+        'lăn, độ sạch của bi, mặt nỉ và đặc tính băng. Bắt đầu bằng một '
+        'hệ thống đơn giản, đánh vài cú chuẩn ở lực cố định rồi ghi lại '
+        'điểm đến thực tế để hiệu chỉnh trên bàn đó. Khi đổi bàn hoặc '
+        'đổi tốc độ, kiểm tra lại thay vì áp dụng nguyên xi các con số '
+        'đã nhớ. '
+        'Nguồn tham khảo: Dr. Dave Alciatore, '
+        'https://drdavepoolinfo.com/faq/bank-kick/ và '
+        'https://drdavepoolinfo.com/faq/bank-kick/effects/.',
+    relatedDrillIds: ['d8'],
+  ),
+  KnowledgeArticle(
+    id: 'k18',
+    cat: SkillCategory.safety,
+    title: 'Chọn mục tiêu rõ ràng khi đánh an toàn',
+    body:
+        'Trước cú an toàn, xác định mình ưu tiên kiểm soát bi cái hay '
+        'bi mục tiêu; cố điều khiển cả hai thật chính xác thường làm cú '
+        'đánh khó hơn. Tìm đường để bi cái hoặc bi mục tiêu bị che bởi '
+        'nhóm bi chắn, và cân nhắc hướng vào đường chắn để có vùng sai '
+        'số rộng hơn. Nếu có thể, để đối thủ ở xa bi mục tiêu và tránh '
+        'một đường đánh trực tiếp thuận lợi. Hãy tính cả vị trí bi sau '
+        'cú đánh nếu đối thủ vẫn chạm được bi hợp lệ. '
+        'Nguồn tham khảo: Dr. Dave Alciatore, '
+        'https://drdavepoolinfo.com/faq/safety/strategy/.',
+    relatedDrillIds: ['d7'],
+  ),
 ];

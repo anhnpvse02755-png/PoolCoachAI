@@ -131,7 +131,7 @@ Công cụ độc lập trong Training Center, không gắn với một Drill ha
 ### 6.6 Knowledge
 Phần học lý thuyết, không khóa chặt vào Drill: kỹ thuật, cách thực hiện, lỗi thường gặp, nguyên lý, tình huống áp dụng. Một Drill có thể liên kết tới Knowledge và ngược lại (Knowledge ↔ Drill là quan hệ hỗ trợ, không phải dependency cứng). Người dùng có quyền khám phá Knowledge độc lập, tương tự thư viện bài viết ngắn theo từng kỹ năng.
 
-**Trạng thái triển khai hiện tại:** Thư viện đọc bài đã hoạt động và gom nội dung theo nhóm kỹ năng. App seed 11 bài kiến thức; 5 bài mới tóm lược các mục squirt/swerve/throw, áp phê thuận cho bi sát băng, gearing, bù throw và BHE/FHE từ phần bổ sung đợt 3. Bài tập liên quan chỉ hiện khi có liên kết hợp lệ; các bài mới chưa gắn drill vì chưa có bài tập tương ứng đủ sát. Những mục khác trong từ điển vẫn cần nguồn được phép sử dụng, biên tập/duyệt chuyên môn và bổ sung theo từng đợt.
+**Trạng thái triển khai hiện tại:** Thư viện đọc bài đã hoạt động và gom nội dung theo nhóm kỹ năng. App seed 18 bài kiến thức: 5 bài về squirt/swerve/throw và áp phê; 7 bài mới về quy trình trước cú đánh, stun/đường tiếp tuyến, điều bi, tốc độ, phân biệt A băng/cân bi, hiệu chỉnh hệ thống kim cương và chiến thuật an toàn. Các bài mới được tóm lược nguyên bản từ tài liệu công khai của Dr. Dave Alciatore và dẫn nguồn trực tiếp trong bài. Bài tập liên quan chỉ hiện khi có liên kết hợp lệ. Các mục khác trong từ điển vẫn cần nguồn được phép sử dụng và rà soát chuyên môn khi bổ sung.
 
 ### 6.7 Skill Test / Certification
 Kiểm tra người chơi đã đạt yêu cầu của một level hay chưa, dựa trên kết quả thực hiện thực tế — không phải một nút "Hoàn thành Level 1" giả. Certification thể hiện các level/kỹ năng đã đạt, hiển thị lại ở Profile.

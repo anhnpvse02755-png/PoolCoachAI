@@ -11,9 +11,9 @@ import 'package:poolcoachai/domain/skill_category.dart';
 
 void main() {
   group('dữ liệu khởi tạo', () {
-    test('có đúng 19 bài tập và 11 bài kiến thức', () {
+    test('có đúng 19 bài tập và 18 bài kiến thức', () {
       expect(seedDrills.length, 19);
-      expect(seedKnowledge.length, 11);
+      expect(seedKnowledge.length, 18);
     });
 
     test('mã bài tập không trùng nhau', () {
@@ -37,6 +37,30 @@ void main() {
         expect(article.cat, SkillCategory.aiming, reason: article.id);
         expect(article.title.trim(), isNotEmpty, reason: article.id);
         expect(article.body.trim(), isNotEmpty, reason: article.id);
+      }
+    });
+
+    test('các bài mới có nguồn và liên kết drill hợp lệ', () {
+      const newIds = {'k12', 'k13', 'k14', 'k15', 'k16', 'k17', 'k18'};
+      final newArticles = seedKnowledge.where(
+        (article) => newIds.contains(article.id),
+      );
+
+      expect(newArticles.length, newIds.length);
+      final drillIds = seedDrills.map((drill) => drill.id).toSet();
+      for (final article in newArticles) {
+        expect(article.title.trim(), isNotEmpty, reason: article.id);
+        expect(
+          article.body,
+          contains('https://drdavepoolinfo.com/'),
+          reason: article.id,
+        );
+        expect(article.relatedDrillIds, isNotEmpty, reason: article.id);
+        expect(
+          article.relatedDrillIds.every(drillIds.contains),
+          isTrue,
+          reason: article.id,
+        );
       }
     });
 
@@ -79,8 +103,7 @@ void main() {
         'đi bi',
       ];
       for (final drill in seedDrills) {
-        final haystack =
-            '${drill.name} ${drill.goal} ${drill.steps.join(' ')}';
+        final haystack = '${drill.name} ${drill.goal} ${drill.steps.join(' ')}';
         for (final term in banned) {
           expect(
             haystack.contains(term),
@@ -92,13 +115,7 @@ void main() {
     });
 
     test('không còn thuật ngữ cũ trong bài kiến thức', () {
-      const banned = [
-        'Bi băng',
-        'Giao bóng',
-        'giao bóng',
-        'Đi bi',
-        'đi bi',
-      ];
+      const banned = ['Bi băng', 'Giao bóng', 'giao bóng', 'Đi bi', 'đi bi'];
       for (final article in seedKnowledge) {
         final haystack = '${article.title} ${article.body}';
         for (final term in banned) {
@@ -136,12 +153,18 @@ void main() {
         }
         expect(d.level, p.version.index + 1);
         expect(d.passThreshold, isNull);
-        expect(d.name, '${Vi.skill(d.cat)} — bậc ${Vi.buVersionName(p.version)}');
+        expect(
+          d.name,
+          '${Vi.skill(d.cat)} — bậc ${Vi.buVersionName(p.version)}',
+        );
         expect(d.unit, 'cú thành công / ${d.target}');
         expect(d.steps.first, Vi.buDrillSetup(p.buDrillId, p.version));
       }
       expect(
-        [for (final d in seedDrills) if (drillProvenanceOf(d.id) != null) d.id],
+        [
+          for (final d in seedDrills)
+            if (drillProvenanceOf(d.id) != null) d.id,
+        ],
         ['d11', 'd12', 'd13', 'd14', 'd15', 'd16', 'd17', 'd18', 'd19'],
       );
       expect(
@@ -160,8 +183,15 @@ void main() {
 
     test('bài nâng cao không có từ kỹ thuật tiếng Anh', () {
       const english = [
-        'Jump', 'jump', 'Massé', 'Masse', 'masse', 'Scratch', 'scratch',
-        'miscue', 'Elevated',
+        'Jump',
+        'jump',
+        'Massé',
+        'Masse',
+        'masse',
+        'Scratch',
+        'scratch',
+        'miscue',
+        'Elevated',
       ];
       for (final d in seedDrills.where((d) => d.cat.isAdvanced)) {
         final text = '${d.name} ${d.goal} ${d.steps.join(' ')}';
@@ -180,12 +210,18 @@ void main() {
       }
     });
 
-    test('cảnh báo nỉ/bàn có ở mọi bài Nhảy bi và Mát xê, không có ở Dựng cơ', () {
-      for (final d in seedDrills.where((d) => d.cat.isAdvanced)) {
-        final t = d.steps.join(' ');
-        expect(t.contains('rách nỉ'), d.cat != SkillCategory.dungCo,
-            reason: d.id);
-      }
-    });
+    test(
+      'cảnh báo nỉ/bàn có ở mọi bài Nhảy bi và Mát xê, không có ở Dựng cơ',
+      () {
+        for (final d in seedDrills.where((d) => d.cat.isAdvanced)) {
+          final t = d.steps.join(' ');
+          expect(
+            t.contains('rách nỉ'),
+            d.cat != SkillCategory.dungCo,
+            reason: d.id,
+          );
+        }
+      },
+    );
   });
 }
