@@ -53,4 +53,5 @@ void startSync(ProviderContainer container) {
 /// Đăng ký ở đây không bao giờ đóng: dịch vụ sống cùng [container].
 void startNotifications(ProviderContainer container) {
   container.listen(notificationServiceProvider, (_, _) {}).read().start();
+  container.listen(pushServiceProvider, (_, _) {}).read().start();
 }

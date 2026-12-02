@@ -31,6 +31,8 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
             minute: int.parse(savedTime[1]),
           );
     SkillCategory? category = existing?.cat;
+    int? durationMinutes =
+        existing?.durationMinutes ?? (existing == null ? 30 : null);
     var dialogSaving = false;
     var label = existing?.label ?? '';
 
@@ -98,6 +100,28 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
                     child: Text(time.format(dialogContext)),
                   ),
                 ),
+                DropdownButtonFormField<int?>(
+                  initialValue: durationMinutes,
+                  decoration: const InputDecoration(
+                    labelText: Vi.scheduleChooseDuration,
+                  ),
+                  items: [
+                    const DropdownMenuItem<int?>(
+                      value: null,
+                      child: Text(Vi.scheduleNoDuration),
+                    ),
+                    for (final minutes in scheduleDurationOptions)
+                      DropdownMenuItem(
+                        value: minutes,
+                        child: Text(Vi.timerTargetMinutes(minutes)),
+                      ),
+                  ],
+                  onChanged: dialogSaving
+                      ? null
+                      : (value) =>
+                            setDialogState(() => durationMinutes = value),
+                ),
+                const SizedBox(height: 8),
                 DropdownButtonFormField<SkillCategory?>(
                   initialValue: category,
                   decoration: const InputDecoration(
@@ -150,6 +174,7 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
                                 time: formattedTime,
                                 label: label,
                                 cat: category,
+                                durationMinutes: durationMinutes,
                               ),
                             );
                         if (!mounted || !dialogContext.mounted) return;
@@ -209,7 +234,7 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
       child: Text(slot.time, style: Theme.of(context).textTheme.titleSmall),
     ),
     title: Text(slot.label),
-    subtitle: slot.cat == null ? null : Text(Vi.skill(slot.cat!)),
+    subtitle: _slotDetails(slot),
     trailing: Wrap(
       children: [
         IconButton(
@@ -225,6 +250,15 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
       ],
     ),
   );
+
+  Widget? _slotDetails(ScheduleSlot slot) {
+    final details = [
+      if (slot.cat != null) Vi.skill(slot.cat!),
+      if (slot.durationMinutes != null)
+        Vi.timerTargetMinutes(slot.durationMinutes!),
+    ];
+    return details.isEmpty ? null : Text(details.join(' · '));
+  }
 
   Widget _scheduleList(List<ScheduleSlot> slots) {
     if (slots.isEmpty) {

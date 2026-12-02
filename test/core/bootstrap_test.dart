@@ -12,6 +12,7 @@ import 'package:poolcoachai/data/database/database.dart';
 import 'package:poolcoachai/data/notifications/notification_prefs_store.dart';
 import 'package:poolcoachai/domain/auth.dart';
 import 'package:poolcoachai/domain/notifications/notification_prefs.dart';
+
 import '../support/fake_auth.dart';
 import '../support/fake_recommendation_seen_store.dart';
 
@@ -26,8 +27,14 @@ class _PrefsStore implements NotificationPrefsStore {
       saved[userId] ?? const NotificationPrefs();
 
   @override
-  Future<void> save(String userId, NotificationPrefs prefs) async =>
-      saved[userId] = prefs;
+  Future<DateTime?> loadUpdatedAt(String userId) async => null;
+
+  @override
+  Future<void> save(
+    String userId,
+    NotificationPrefs prefs, {
+    DateTime? updatedAt,
+  }) async => saved[userId] = prefs;
 }
 
 /// Nạp seed lúc khởi động — mục 4.3.1 của thiết kế.
@@ -36,8 +43,7 @@ class _PrefsStore implements NotificationPrefsStore {
 /// xanh, nhưng app chạy thật mở ra với thư viện bài tập rỗng: DB chưa
 /// ai ghi gì vào.
 void main() {
-  test('nạp seed xong thì bài tập đã sẵn sàng cho màn hình đầu tiên',
-      () async {
+  test('nạp seed xong thì bài tập đã sẵn sàng cho màn hình đầu tiên', () async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
     final container = ProviderContainer(
@@ -65,41 +71,38 @@ void main() {
     expect(auth.calls, ['restore']);
   });
 
-  test(
-    'startNotifications giữ dịch vụ luôn nghe: đăng nhập sau khi mở app thì '
-    'cài đặt của tài khoản tới được dịch vụ',
-    () async {
-      final db = AppDatabase.forTesting(NativeDatabase.memory());
-      addTearDown(db.close);
-      final auth = FakeAuthRepository();
-      final container = ProviderContainer(
-        overrides: [
-          appDatabaseProvider.overrideWithValue(db),
-          authRepositoryProvider.overrideWithValue(auth),
-          notificationPrefsStoreProvider.overrideWithValue(
-            _PrefsStore({'u1': const NotificationPrefs(streak: false)}),
-          ),
-          recommendationSeenStoreProvider.overrideWithValue(
-            FakeRecommendationSeenStore(),
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
+  test('startNotifications giữ dịch vụ luôn nghe: đăng nhập sau khi mở app thì '
+      'cài đặt của tài khoản tới được dịch vụ', () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final auth = FakeAuthRepository();
+    final container = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        authRepositoryProvider.overrideWithValue(auth),
+        notificationPrefsStoreProvider.overrideWithValue(
+          _PrefsStore({'u1': const NotificationPrefs(streak: false)}),
+        ),
+        recommendationSeenStoreProvider.overrideWithValue(
+          FakeRecommendationSeenStore(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
 
-      startNotifications(container);
-      await pumpEventQueue();
-      final service = container.read(notificationServiceProvider);
-      expect(service.prefs, const NotificationPrefs());
+    startNotifications(container);
+    await pumpEventQueue();
+    final service = container.read(notificationServiceProvider);
+    expect(service.prefs, const NotificationPrefs());
 
-      // Chỉ cái nghe thường trực làm chuỗi auth → cài đặt dựng lại; một lần
-      // `read` để dịch vụ ngưng nghe, nên nó giữ mặc định của lúc chưa đăng
-      // nhập.
-      auth.emit(const SignedIn(userId: 'u1', displayName: 'An'));
-      await pumpEventQueue();
-      expect(service.prefs, const NotificationPrefs(streak: false));
-      expect(service.recommendationSource.value?.userId, 'u1');
-    },
-  );
+    // Chỉ cái nghe thường trực làm chuỗi auth → cài đặt dựng lại; một lần
+    // `read` để dịch vụ ngưng nghe, nên nó giữ mặc định của lúc chưa đăng
+    // nhập.
+    auth.emit(const SignedIn(userId: 'u1', displayName: 'An'));
+    await pumpEventQueue();
+    expect(service.prefs, const NotificationPrefs(streak: false));
+    expect(service.recommendationSource.value?.userId, 'u1');
+  });
 
   test('startSync bật thông báo qua startNotifications', () {
     final source = File('lib/core/bootstrap.dart').readAsStringSync();
@@ -134,9 +137,15 @@ void main() {
     final runAt = source.indexOf('runApp(');
 
     expect(restoreAt, isNonNegative);
-    expect(restoreAt, lessThan(runAt),
-        reason: 'router phải biết đã đăng nhập hay chưa ngay khung đầu');
-    expect(syncAt, greaterThan(restoreAt),
-        reason: 'đồng bộ chỉ có nghĩa sau khi biết người đang đăng nhập');
+    expect(
+      restoreAt,
+      lessThan(runAt),
+      reason: 'router phải biết đã đăng nhập hay chưa ngay khung đầu',
+    );
+    expect(
+      syncAt,
+      greaterThan(restoreAt),
+      reason: 'đồng bộ chỉ có nghĩa sau khi biết người đang đăng nhập',
+    );
   });
 }

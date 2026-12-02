@@ -62,7 +62,9 @@ class DriftCueEquipmentRepository implements CueEquipmentRepository {
   @override
   Stream<List<CueEquipment>> watchAll() =>
       (_db.select(_db.cueEquipmentRows)
-            ..where((row) => row.userId.equals(_userId) & row.isDeleted.equals(false))
+            ..where(
+              (row) => row.userId.equals(_userId) & row.isDeleted.equals(false),
+            )
             ..orderBy([(row) => OrderingTerm.asc(row.name)]))
           .watch()
           .map((rows) => rows.map(toCueEquipment).toList());
@@ -99,36 +101,39 @@ class DriftCueEquipmentRepository implements CueEquipmentRepository {
       if (existing != null && existing.userId != _userId) {
         throw StateError('Cơ không thuộc tài khoản này');
       }
-      await _db.into(_db.cueEquipmentRows).insertOnConflictUpdate(
-        toCueEquipmentRow(cue, userId: _userId).copyWith(
-          updatedAt: Value(_now()),
-          syncedAt: const Value(null),
-          isDeleted: const Value(false),
-        ),
-      );
+      await _db
+          .into(_db.cueEquipmentRows)
+          .insertOnConflictUpdate(
+            toCueEquipmentRow(cue, userId: _userId).copyWith(
+              updatedAt: Value(_now()),
+              syncedAt: const Value(null),
+              isDeleted: const Value(false),
+            ),
+          );
     });
   }
 
   @override
   Future<void> remove(String id) async {
     await _db.transaction(() async {
-      final cue = await (_db.select(
-        _db.cueEquipmentRows,
-      )..where((row) => row.id.equals(id) & row.userId.equals(_userId)))
-          .getSingleOrNull();
+      final cue =
+          await (_db.select(
+                _db.cueEquipmentRows,
+              )..where((row) => row.id.equals(id) & row.userId.equals(_userId)))
+              .getSingleOrNull();
       if (cue == null || cue.isDeleted) return;
       await (_db.update(_db.timerSessionRows)
             ..where((row) => row.userId.equals(_userId) & row.cueId.equals(id)))
           .write(const TimerSessionRowsCompanion(cueId: Value(null)));
-      await (_db.update(_db.cueEquipmentRows)
-            ..where((row) => row.userId.equals(_userId) & row.id.equals(id)))
-          .write(
-            CueEquipmentRowsCompanion(
-              isDeleted: const Value(true),
-              updatedAt: Value(_now()),
-              syncedAt: const Value(null),
-            ),
-          );
+      await (_db.update(
+        _db.cueEquipmentRows,
+      )..where((row) => row.userId.equals(_userId) & row.id.equals(id))).write(
+        CueEquipmentRowsCompanion(
+          isDeleted: const Value(true),
+          updatedAt: Value(_now()),
+          syncedAt: const Value(null),
+        ),
+      );
     });
   }
 }
@@ -170,6 +175,14 @@ class DriftScheduleRepository implements ScheduleRepository {
         slot.time,
         'time',
         'Giờ phải có định dạng HH:MM',
+      );
+    }
+    if (slot.durationMinutes != null &&
+        !scheduleDurationOptions.contains(slot.durationMinutes)) {
+      throw ArgumentError.value(
+        slot.durationMinutes,
+        'durationMinutes',
+        'Thời lượng phải là 15, 30, 45 hoặc 60 phút',
       );
     }
     await _db.transaction(() async {

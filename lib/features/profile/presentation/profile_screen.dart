@@ -129,6 +129,8 @@ class ProfileScreen extends ConsumerWidget {
           .read(coachChatControllerProvider.notifier)
           .forgetInFlight,
       recommendationSeen: ref.read(recommendationSeenStoreProvider),
+      unregisterPush: (_) =>
+          ref.read(pushServiceProvider).unregister(userId: userId),
     );
   }
 

@@ -24,6 +24,7 @@ Map<String, Object?> slot([Map<String, Object?> over = const {}]) => {
   'day': 2,
   'time': '07:30',
   'label': 'Tập đường cơ',
+  'duration_min': null,
   'cat': null,
   'cat_ext': 'kick',
   'cat_ext_at': '2026-10-12T00:00:00.000Z',
@@ -123,6 +124,7 @@ void main() {
   test('lịch tập: cat_ext chỉ tin khi cat_ext_at bằng updated_at; giờ sai dạng ném', () {
     final trusted = scheduleSlotFromRemote(slot());
     expect(trusted.slot.cat, SkillCategory.kick);
+    expect(trusted.slot.durationMinutes, isNull);
     expect(trusted.updatedAtUtc, DateTime.utc(2026, 10, 12));
     expect(trusted.isDeleted, isFalse);
     final stale = scheduleSlotFromRemote(
@@ -135,30 +137,50 @@ void main() {
     );
   });
 
-  test('lịch tập: giờ sai dạng (ngoài HH:MM 24 giờ) đều ném, giờ biên thì nhận', () {
-    for (final bad in [
-      '24:00',
-      '12:60',
-      '7:30',
-      '07:3',
-      '07:30:00',
-      '07-30',
-      ' 07:30',
-      '07:30 ',
-      '07:30\n',
-      '٠٧:٣٠', // chữ số Ả Rập
-      '',
-    ]) {
+  test('lịch tập: thời lượng chỉ nhận các mốc hợp lệ', () {
+    for (final minutes in [15, 30, 45, 60]) {
       expect(
-        () => scheduleSlotFromRemote(slot({'time': bad})),
-        throwsFormatException,
-        reason: 'giờ "$bad"',
+        scheduleSlotFromRemote(slot({'duration_min': minutes}))
+            .slot
+            .durationMinutes,
+        minutes,
       );
     }
-    for (final good in ['00:00', '23:59', '12:05']) {
-      expect(scheduleSlotFromRemote(slot({'time': good})).slot.time, good);
+    for (final invalid in [0, 20, '30']) {
+      expect(
+        () => scheduleSlotFromRemote(slot({'duration_min': invalid})),
+        throwsFormatException,
+      );
     }
   });
+
+  test(
+    'lịch tập: giờ sai dạng (ngoài HH:MM 24 giờ) đều ném, giờ biên thì nhận',
+    () {
+      for (final bad in [
+        '24:00',
+        '12:60',
+        '7:30',
+        '07:3',
+        '07:30:00',
+        '07-30',
+        ' 07:30',
+        '07:30 ',
+        '07:30\n',
+        '٠٧:٣٠', // chữ số Ả Rập
+        '',
+      ]) {
+        expect(
+          () => scheduleSlotFromRemote(slot({'time': bad})),
+          throwsFormatException,
+          reason: 'giờ "$bad"',
+        );
+      }
+      for (final good in ['00:00', '23:59', '12:05']) {
+        expect(scheduleSlotFromRemote(slot({'time': good})).slot.time, good);
+      }
+    },
+  );
 
   test('trận: giữ nguyên JSON thô của rack và cú đánh; JSON hỏng ném; poolMatchFromColumns đọc lại đúng', () {
     final m = poolMatchFromRemote(match(), toLocal: plus7);
@@ -169,7 +191,11 @@ void main() {
     expect(m.updatedAtUtc, DateTime.utc(2026, 10, 13, 3));
     expect(m.isDeleted, isFalse);
     expect(
-      () => poolMatchFromRemote(match({'rack_winners': ['ai_do']})),
+      () => poolMatchFromRemote(
+        match({
+          'rack_winners': ['ai_do'],
+        }),
+      ),
       throwsFormatException,
     );
     expect(

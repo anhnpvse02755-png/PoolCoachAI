@@ -122,21 +122,21 @@ Công cụ độc lập trong Training Center, không gắn với một Drill ha
 
 **Trạng thái triển khai hiện tại**
 - Đã có đồng hồ đếm lên/đếm ngược (15, 30, 45 hoặc 60 phút), gắn nhóm kỹ năng tùy chọn, lưu/xem buổi tập gần đây; dữ liệu được tính vào streak, tổng thời gian tập tự do trong tuần và ưu tiên gợi ý trên Home.
-- Đã có tạo/sửa/xóa lịch lặp theo thứ, giờ, tên buổi và nhóm kỹ năng tùy chọn; dữ liệu ngày/giờ được kiểm tra ở tầng lưu trữ. Home hiển thị các khung giờ hôm nay, lịch có nhóm kỹ năng sẽ ưu tiên nhóm đó trong gợi ý.
+- Đã có tạo/sửa/xóa lịch lặp theo thứ, giờ, tên buổi, nhóm kỹ năng và thời lượng mục tiêu tùy chọn (15/30/45/60 phút); thời lượng được lưu cục bộ, đồng bộ Directus và hiển thị trên Home. Coach nhận dữ liệu thời lượng theo từng lịch hôm nay; lịch có nhóm kỹ năng tiếp tục ưu tiên nhóm đó trong gợi ý.
 - Dữ liệu được lưu cục bộ và cô lập theo tài khoản trên cùng thiết bị. Dữ liệu lịch/buổi tập cũ không có chủ được giữ ở trạng thái chưa gán, không tự động tiết lộ cho tài khoản mới.
 - Đã đồng bộ buổi đồng hồ (`timer_sessions`) và khung lịch (`schedule_slots`) theo tài khoản qua `practice_sync.dart`.
 - Đã có nhắc lịch tập và nhắc giữ streak (`NotificationKind.schedule`, `NotificationKind.streak`), kèm kênh thông báo Android riêng; lịch nhắc được lập cục bộ trên thiết bị (nhắc lịch trước giờ bắt đầu trong 7 ngày tới, nhắc streak lúc 20:00 nếu hôm nay chưa tập). Có thêm thông báo **Gợi ý tập mới** (`NotificationKind.recommendation`, kênh Android `recommendation_reminder`): 08:00 khi gợi ý của ngày khác gợi ý người chơi thấy lần cuối ở Trang chủ hoặc trong thông báo đã gửi, tính bằng đúng `computeRecommendation`; hộp **Đã gửi** 30 ngày với số chưa đọc trên chuông; chạm thông báo mở đúng màn (spec P6a 2026-10-29).
-- **Còn thiếu:** điều chỉnh mục tiêu theo thời lượng dự kiến của khung lịch (hiện lịch chỉ ưu tiên nhóm kỹ năng trong gợi ý); push khi ứng dụng đã đóng (thông báo hiện là cục bộ: Android/iOS vẫn đến khi ứng dụng đóng, web chỉ khi tab còn mở; push từ máy chủ là P6b).
+- **Còn thiếu:** quy tắc chuyên môn để điều chỉnh số lượng/nội dung mục tiêu theo thời lượng; hiện app ghi nhận và cung cấp thời lượng cho Coach nhưng không tự ước lượng thời gian hoàn thành từng bài. P6b-1 Web Push đã có service, scheduler, lease, đăng ký/huỷ, xác nhận hiển thị và nhập lịch sử; việc chạy production còn cần cấu hình Directus/service token/VAPID và triển khai server cùng web build.
 
 ### 6.6 Knowledge
 Phần học lý thuyết, không khóa chặt vào Drill: kỹ thuật, cách thực hiện, lỗi thường gặp, nguyên lý, tình huống áp dụng. Một Drill có thể liên kết tới Knowledge và ngược lại (Knowledge ↔ Drill là quan hệ hỗ trợ, không phải dependency cứng). Người dùng có quyền khám phá Knowledge độc lập, tương tự thư viện bài viết ngắn theo từng kỹ năng.
 
-**Trạng thái triển khai hiện tại:** Thư viện đọc bài đã hoạt động và gom nội dung theo nhóm kỹ năng. App seed 11 bài kiến thức; 5 bài mới tóm lược các mục squirt/swerve/throw, áp phê thuận cho bi sát băng, gearing, bù throw và BHE/FHE từ phần bổ sung đợt 3. Bài tập liên quan chỉ hiện khi có liên kết hợp lệ; các bài mới chưa gắn drill vì chưa có bài tập tương ứng đủ sát. Những mục khác trong từ điển vẫn cần biên tập và bổ sung theo từng đợt.
+**Trạng thái triển khai hiện tại:** Thư viện đọc bài đã hoạt động và gom nội dung theo nhóm kỹ năng. App seed 11 bài kiến thức; 5 bài mới tóm lược các mục squirt/swerve/throw, áp phê thuận cho bi sát băng, gearing, bù throw và BHE/FHE từ phần bổ sung đợt 3. Bài tập liên quan chỉ hiện khi có liên kết hợp lệ; các bài mới chưa gắn drill vì chưa có bài tập tương ứng đủ sát. Những mục khác trong từ điển vẫn cần nguồn được phép sử dụng, biên tập/duyệt chuyên môn và bổ sung theo từng đợt.
 
 ### 6.7 Skill Test / Certification
 Kiểm tra người chơi đã đạt yêu cầu của một level hay chưa, dựa trên kết quả thực hiện thực tế — không phải một nút "Hoàn thành Level 1" giả. Certification thể hiện các level/kỹ năng đã đạt, hiển thị lại ở Profile.
 
-**Trạng thái triển khai hiện tại:** Danh sách và chi tiết bài tập hiển thị số buổi đạt liên tiếp gần nhất theo kết quả thực tế, tối đa 3 buổi theo điều kiện readiness hiện có. Đây chỉ là tiến độ sẵn sàng; chưa phải bài Skill Test riêng hay chứng nhận, và chưa tự mở level. Tiêu chí bài kiểm tra/chứng nhận và quan hệ giữa chứng nhận với các level cần được chốt trước khi triển khai.
+**Trạng thái triển khai hiện tại:** Đã có màn kiểm tra riêng, cổng mở theo cấp/thứ tự nhóm, chuỗi buổi đạt và chờ tập lại sau khi trượt. Kết quả được chấm lại theo ảnh chụp tiêu chí lúc hoàn tất; lần đạt được lưu thành chứng nhận và hiển thị trong Profile.
 
 ## 7. Play
 
@@ -152,7 +152,7 @@ Nơi dành cho chơi thực tế, tách biệt hoàn toàn với Drill Session:
 - Có thể sửa thể loại, tên hai người chơi và số ván thắng; kết quả rack/cú đã ghi được giữ nguyên, trạng thái hoàn tất được tính lại theo thể thức mới.
 - Đã có xóa trận với bước xác nhận. Trận bị ẩn cùng tỷ số và cú đánh, đánh dấu đã xóa (`is_deleted`) và đồng bộ lên server, nên lần đồng bộ sau không kéo trận đó về lại và các thiết bị khác của tài khoản cũng ẩn trận.
 - Đã có phân tích các cú được ghi nhận trong trận và tổng hợp theo nhóm kỹ năng; dữ liệu phân tích được dùng trong Statistics, Player Intelligence, gợi ý, Coach và Lộ trình. Kết luận chỉ dựa trên trận/cú đã ghi đủ điều kiện, không suy đoán từ trận dở dang.
-- **Còn thiếu:** quản lý giải đấu và nhận diện cú bằng Camera/Vision. Người chơi vẫn nhập kết quả cú thủ công; phân tích hiện tại không thay thế ghi nhận đầy đủ hay tự suy luận luật.
+- **Còn thiếu:** nhận diện cú bằng Camera/Vision. Cần video cú đánh có nhãn, thiết bị/camera mục tiêu và tiêu chí đo được. Người chơi vẫn nhập kết quả cú thủ công; phân tích hiện tại không thay thế ghi nhận đầy đủ hay tự suy luận luật. Quản lý giải đấu cục bộ và đồng bộ đã có.
 
 ## 8. Intelligence & Coach
 
@@ -205,7 +205,7 @@ Trả lời câu hỏi "tôi là ai và tôi đã tiến bộ thế nào" (khác
 
 Smart Notifications — nhắc lịch tập đã đặt, nhắc bảo dưỡng cơ khi quá hạn, nhắc Coach recommendation mới, nhắc streak sắp bị ngắt.
 
-**Trạng thái triển khai hiện tại:** Đã có nhắc lịch tập, streak và bảo dưỡng cơ theo giới hạn nền tảng (cục bộ/trình duyệt khi app đang mở). Thông báo khi có gợi ý mới từ Coach và push khi ứng dụng đã đóng chưa hoàn tất.
+**Trạng thái triển khai hiện tại:** Đã có nhắc lịch tập, streak và bảo dưỡng cơ theo giới hạn nền tảng. P6b-1 Web Push đã hoàn tất phần mã: Directus collections/permissions, planner bridge, scheduler, Web Push sender, lease, CORS và kiểm tra endpoint, worker ack/tap, sync cài đặt và nhập delivery. Production chưa chạy vì cần quyền Directus/bootstrap, service token, VAPID pair, HTTPS origins, registry/deploy access và build web với cùng VAPID public key. Android FCM và iOS APNs chưa triển khai; cần cấu hình Firebase và APNs riêng.
 
 ## 12. Backend
 

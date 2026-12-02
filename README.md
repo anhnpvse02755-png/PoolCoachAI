@@ -119,11 +119,11 @@ Cơ thủ đã sửa từng từ. Tiếng bida Việt Nam mượn nhiều từ *
 
 ## Việc còn treo
 
-- **Kiến thức:** 5 mục mới về áp phê đã vào seed của app. Phần còn lại của từ điển chưa được chuyển thành bài app; cần biên tập/duyệt theo từng nhóm và liên kết với bài tập phù hợp.
-- **Skill Test / Certification:** hiện mới hiển thị số buổi đạt liên tiếp; chưa có bài kiểm tra/chứng nhận riêng hoặc cơ chế tự mở cấp.
-- **Lịch tập:** lịch đã ảnh hưởng ưu tiên nhóm kỹ năng, nhưng chưa điều chỉnh mục tiêu theo thời lượng dự kiến.
-- **Thông báo:** lịch tập và streak có nhắc cục bộ; thông báo gợi ý mới từ Coach và push khi ứng dụng đóng chưa hoàn tất.
-- **Play:** chưa có quản lý giải đấu; nhập cú vẫn là thủ công, không có nhận diện Camera/Vision.
+- **Kiến thức:** 5 mục mới về áp phê đã vào seed của app. Phần còn lại của từ điển chưa được chuyển thành bài app; cần nguồn được phép sử dụng, biên tập/duyệt chuyên môn theo từng nhóm và liên kết với bài tập phù hợp.
+- **Skill Test / Certification:** đã có bài kiểm tra riêng, cổng mở theo cấp và chuỗi buổi đạt, lưu chứng nhận và hiển thị trong hồ sơ.
+- **Lịch tập:** đã lưu/đồng bộ thời lượng mục tiêu 15/30/45/60 phút, hiển thị trên Home và cung cấp cho Coach cùng lịch hôm nay. Việc điều chỉnh mục tiêu chi tiết theo thời lượng vẫn cần tiêu chí chuyên môn rõ ràng.
+- **Thông báo:** P6b-1 Web Push đã có đăng ký an toàn, lease, lập lịch/gửi, xác nhận hiển thị và nhập lịch sử vào app; production cần quyền Directus/bootstrap, service token, VAPID key, HTTPS domain và registry/deploy access. FCM/APNs cần cấu hình Firebase và APNs riêng.
+- **Play:** đã có quản lý giải đấu cục bộ/đồng bộ; nhập cú vẫn là thủ công, chưa có nhận diện Camera/Vision. Cần video cú đánh có nhãn, thiết bị/camera mục tiêu và tiêu chí đo được.
 
 ---
 

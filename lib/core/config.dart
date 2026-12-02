@@ -32,6 +32,17 @@ const coachChatUrl = String.fromEnvironment(
   defaultValue: 'https://poolcoachai-coach.kjdybl.easypanel.host',
 );
 
+/// Dịch vụ thông báo đẩy từ máy chủ (P6b).
+/// Đổi bằng --dart-define khi build web.
+const notifyUrl = String.fromEnvironment(
+  'NOTIFY_URL',
+  defaultValue: 'https://poolcoachai-notify.kjdybl.easypanel.host',
+);
+
+/// Khoá VAPID công khai, không phải bí mật.
+/// Bí mật private key chỉ nằm trong service server/notify.
+const vapidPublicKey = String.fromEnvironment('VAPID_PUBLIC_KEY');
+
 Uri resetPasswordUrlFor({
   required bool isWeb,
   required Uri base,

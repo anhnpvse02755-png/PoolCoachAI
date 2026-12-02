@@ -16,12 +16,13 @@ const facts = <String, Object?>{
     'streak': 4,
     'practiceMinutesThisWeek': 1250,
     'scheduledToday': ['Tập thủ 19:00'],
+    'scheduledDurationMinutesToday': [30],
   },
   'matches': {
     'recent': {'played': 7, 'won': 4, 'lost': 3},
   },
 };
-// Số được phép: 62, 0,62, 8, 2, 3, 9, 4, 1250, 19, 0, 7. Không được: 5, 6, 10, 11, 30, 57, 70.
+// Số được phép: 62, 0,62, 8, 2, 3, 9, 4, 1250, 19, 0, 7, 30 phút lịch. Không được: 5, 6, 10, 11, 57, 70.
 
 void main() {
   group('chặn', () {
@@ -48,8 +49,13 @@ void main() {
       });
     }
     test('số trong câu hỏi của người chơi vẫn bị chặn', () {
-      expect(coachReplyBlock('Bạn nói đã tập 5 buổi, nhưng app chưa ghi buổi nào.', facts),
-          CoachBlockRule.unknownNumber);
+      expect(
+        coachReplyBlock(
+          'Bạn nói đã tập 5 buổi, nhưng app chưa ghi buổi nào.',
+          facts,
+        ),
+        CoachBlockRule.unknownNumber,
+      );
     });
   });
 
@@ -70,7 +76,10 @@ void main() {
       test(text, () => expect(coachReplyBlock(text, facts), isNull));
     }
     test('trả nguyên câu, chỉ bỏ khoảng trắng hai đầu', () {
-      expect(filterCoachReply('  Tập Phòng thủ.  ', facts), (text: 'Tập Phòng thủ.', insufficient: false));
+      expect(filterCoachReply('  Tập Phòng thủ.  ', facts), (
+        text: 'Tập Phòng thủ.',
+        insufficient: false,
+      ));
     });
   });
 
@@ -90,13 +99,24 @@ void main() {
     });
 
     test('số bịa về phân tích trận bị chặn', () {
-      for (final text in ['Bạn trượt 57% cú thường.', 'Bạn trượt 9/18 cú thường (50%).', 'Bạn dọn bàn 12 ván.']) {
-        expect(coachReplyBlock(text, real), CoachBlockRule.unknownNumber, reason: text);
+      for (final text in [
+        'Bạn trượt 57% cú thường.',
+        'Bạn trượt 9/18 cú thường (50%).',
+        'Bạn dọn bàn 12 ván.',
+      ]) {
+        expect(
+          coachReplyBlock(text, real),
+          CoachBlockRule.unknownNumber,
+          reason: text,
+        );
       }
     });
 
     test('đổi facts thì số tương ứng đổi trạng thái', () {
-      expect(coachReplyBlock('Bạn trượt 56% cú thường.', const <String, Object?>{}), CoachBlockRule.unknownNumber);
+      expect(
+        coachReplyBlock('Bạn trượt 56% cú thường.', const <String, Object?>{}),
+        CoachBlockRule.unknownNumber,
+      );
     });
   });
 
@@ -113,23 +133,44 @@ void main() {
     });
 
     test('1. số viết bằng chữ trước "độ" cũng bị chặn (degree)', () {
-      expect(coachReplyBlock('Đánh góc ba mươi độ là được.', facts), CoachBlockRule.degree);
+      expect(
+        coachReplyBlock('Đánh góc ba mươi độ là được.', facts),
+        CoachBlockRule.degree,
+      );
     });
 
-    test('1. số viết bằng chữ không mơ hồ bị chặn dù không đứng trước "độ"', () {
-      expect(coachReplyBlock('Bạn đã tập mười lăm buổi tuần này.', facts), CoachBlockRule.unknownNumber);
-    });
+    test(
+      '1. số viết bằng chữ không mơ hồ bị chặn dù không đứng trước "độ"',
+      () {
+        expect(
+          coachReplyBlock('Bạn đã tập mười lăm buổi tuần này.', facts),
+          CoachBlockRule.unknownNumber,
+        );
+      },
+    );
 
-    test('2. chỉ xoá "N bi" khi có ngữ cảnh ván đấu đứng trước, không ẩn số bịa', () {
-      // Có ngữ cảnh ("Luật" ... "và"): vẫn cho qua như cũ.
-      expect(coachReplyBlock('Luật 9 bi và 10 bi khác nhau.', facts), isNull);
-      // Không có ngữ cảnh: số phải qua kiểm tra như mọi số khác.
-      expect(coachReplyBlock('Bạn từng ăn 10 bi liên tiếp.', facts), CoachBlockRule.unknownNumber);
-      // "110 bi" không được mất chữ số "10" khi không bị xoá.
-      expect(coachReplyBlock('Bạn đang có 110 bi trên bàn.', facts), CoachBlockRule.unknownNumber);
-      // 8 không nằm trong facts rút gọn này và không có ngữ cảnh đứng trước "8 bi".
-      expect(coachReplyBlock('Còn 8 bi trên bàn.', const <String, Object?>{}), CoachBlockRule.unknownNumber);
-    });
+    test(
+      '2. chỉ xoá "N bi" khi có ngữ cảnh ván đấu đứng trước, không ẩn số bịa',
+      () {
+        // Có ngữ cảnh ("Luật" ... "và"): vẫn cho qua như cũ.
+        expect(coachReplyBlock('Luật 9 bi và 10 bi khác nhau.', facts), isNull);
+        // Không có ngữ cảnh: số phải qua kiểm tra như mọi số khác.
+        expect(
+          coachReplyBlock('Bạn từng ăn 10 bi liên tiếp.', facts),
+          CoachBlockRule.unknownNumber,
+        );
+        // "110 bi" không được mất chữ số "10" khi không bị xoá.
+        expect(
+          coachReplyBlock('Bạn đang có 110 bi trên bàn.', facts),
+          CoachBlockRule.unknownNumber,
+        );
+        // 8 không nằm trong facts rút gọn này và không có ngữ cảnh đứng trước "8 bi".
+        expect(
+          coachReplyBlock('Còn 8 bi trên bàn.', const <String, Object?>{}),
+          CoachBlockRule.unknownNumber,
+        );
+      },
+    );
 
     test('3. chữ Unicode tổ hợp sẵn (NFD) bị chặn thẳng, không lách được luật ngắm/tối ưu', () {
       // "Ngắm lệch một chút." với "ắ" ở dạng NFD (a + trăng U+0306 + sắc U+0301).
@@ -137,15 +178,27 @@ void main() {
       // "Tối ưu." với "ố" ở dạng NFD (o + mũ U+0302 + sắc U+0301).
       const decomposedToiUu = 'Tối ưu.';
       expect(coachReplyBlock(decomposedNgam, facts), CoachBlockRule.decomposed);
-      expect(coachReplyBlock(decomposedToiUu, facts), CoachBlockRule.decomposed);
+      expect(
+        coachReplyBlock(decomposedToiUu, facts),
+        CoachBlockRule.decomposed,
+      );
     });
 
     test('4. số khổng lồ không làm vỡ bộ lọc (không ném lỗi), chỉ bị chặn', () {
       final huge = List.filled(310, '9').join();
-      expect(() => coachReplyBlock('Có 1.000.000.000.000.000.000.000 bi.', facts), returnsNormally);
-      expect(coachReplyBlock('Có 1.000.000.000.000.000.000.000 bi.', facts), CoachBlockRule.unknownNumber);
+      expect(
+        () => coachReplyBlock('Có 1.000.000.000.000.000.000.000 bi.', facts),
+        returnsNormally,
+      );
+      expect(
+        coachReplyBlock('Có 1.000.000.000.000.000.000.000 bi.', facts),
+        CoachBlockRule.unknownNumber,
+      );
       expect(() => coachReplyBlock('Có $huge buổi.', facts), returnsNormally);
-      expect(coachReplyBlock('Có $huge buổi.', facts), CoachBlockRule.unknownNumber);
+      expect(
+        coachReplyBlock('Có $huge buổi.', facts),
+        CoachBlockRule.unknownNumber,
+      );
     });
   });
 
@@ -159,18 +212,39 @@ void main() {
       },
     };
 
-    test('1. "phần trăm" không phải chữ số "trăm"; số trước nó vẫn kiểm tra như %', () {
-      expect(coachReplyBlock('Tỷ lệ thắng 62 phần trăm.', factsWithNineBall), isNull);
-    });
+    test(
+      '1. "phần trăm" không phải chữ số "trăm"; số trước nó vẫn kiểm tra như %',
+      () {
+        expect(
+          coachReplyBlock('Tỷ lệ thắng 62 phần trăm.', factsWithNineBall),
+          isNull,
+        );
+      },
+    );
 
     test('2. tên môn chơi dạng enum (nineBall) cho số của môn đó đi qua ở nơi khác trong câu', () {
-      expect(coachReplyBlock('Trận gần nhất là 9 bi.', factsWithNineBall), isNull);
-      expect(coachReplyBlock('Bạn mạnh nhất ở 9 bi.', factsWithNineBall), isNull);
+      expect(
+        coachReplyBlock('Trận gần nhất là 9 bi.', factsWithNineBall),
+        isNull,
+      );
+      expect(
+        coachReplyBlock('Bạn mạnh nhất ở 9 bi.', factsWithNineBall),
+        isNull,
+      );
     });
 
-    test('3. chuỗi ngữ cảnh ván đấu cho phép dấu phẩy, không chỉ "và"/"hay"', () {
-      expect(coachReplyBlock('Luật 8 bi, 9 bi và 10 bi khác nhau.', const <String, Object?>{}), isNull);
-    });
+    test(
+      '3. chuỗi ngữ cảnh ván đấu cho phép dấu phẩy, không chỉ "và"/"hay"',
+      () {
+        expect(
+          coachReplyBlock(
+            'Luật 8 bi, 9 bi và 10 bi khác nhau.',
+            const <String, Object?>{},
+          ),
+          isNull,
+        );
+      },
+    );
   });
 
   group('review cuối', () {
@@ -179,12 +253,29 @@ void main() {
       'skills': {
         'aiming': {'mastery': null, 'trend': 'notEnoughData', 'sessions': 0},
       },
-      'skillLevels': {'weak': <String>[], 'strong': <String>[], 'weakBelow': 55, 'strongFrom': 75, 'minSessions': 3},
-      'today': {'category': 'aiming', 'reason': 'newcomer', 'streak': 0, 'practiceMinutesThisWeek': 35},
+      'skillLevels': {
+        'weak': <String>[],
+        'strong': <String>[],
+        'weakBelow': 55,
+        'strongFrom': 75,
+        'minSessions': 3,
+      },
+      'today': {
+        'category': 'aiming',
+        'reason': 'newcomer',
+        'streak': 0,
+        'practiceMinutesThisWeek': 35,
+      },
     };
 
     test('facts người mới cho phép đúng 0, 3, 35, 55, 75', () {
-      expect(coachAllowedNumbers(newPlayerFacts), {0, 3000, 35000, 55000, 75000});
+      expect(coachAllowedNumbers(newPlayerFacts), {
+        0,
+        3000,
+        35000,
+        55000,
+        75000,
+      });
     });
 
     group('I2b. danh sách đánh số và "bi-a"', () {
@@ -199,29 +290,59 @@ void main() {
           ),
           isNull,
         );
-        expect(coachReplyBlock('Gợi ý:\n  1) Tập Ngắm bi.\n  2) Tập Phòng thủ.', newPlayerFacts), isNull);
-        expect(coachReplyBlock('9. Tập Ngắm bi.\n10. Tập Phòng thủ.', newPlayerFacts), isNull);
+        expect(
+          coachReplyBlock(
+            'Gợi ý:\n  1) Tập Ngắm bi.\n  2) Tập Phòng thủ.',
+            newPlayerFacts,
+          ),
+          isNull,
+        );
+        expect(
+          coachReplyBlock(
+            '9. Tập Ngắm bi.\n10. Tập Phòng thủ.',
+            newPlayerFacts,
+          ),
+          isNull,
+        );
       });
 
       test('"1." giữa câu không phải dấu đầu dòng: vẫn bị kiểm tra', () {
-        expect(coachReplyBlock('Bạn đang đứng thứ 1. Cố giữ nhé.', newPlayerFacts), CoachBlockRule.unknownNumber);
-        expect(coachReplyBlock('Nên tập:\n1.5 giờ mỗi buổi.', newPlayerFacts), CoachBlockRule.unknownNumber);
+        expect(
+          coachReplyBlock('Bạn đang đứng thứ 1. Cố giữ nhé.', newPlayerFacts),
+          CoachBlockRule.unknownNumber,
+        );
+        expect(
+          coachReplyBlock('Nên tập:\n1.5 giờ mỗi buổi.', newPlayerFacts),
+          CoachBlockRule.unknownNumber,
+        );
       });
 
       test('số bịa trong một mục của danh sách vẫn bị chặn', () {
         expect(
-          coachReplyBlock('Kế hoạch:\n1. Tập 5 buổi Ngắm bi.\n2. Chơi một trận.', newPlayerFacts),
+          coachReplyBlock(
+            'Kế hoạch:\n1. Tập 5 buổi Ngắm bi.\n2. Chơi một trận.',
+            newPlayerFacts,
+          ),
           CoachBlockRule.unknownNumber,
         );
       });
 
       test('"bi-a" là ngữ cảnh ván đấu: "bi-a 9 bi" cho qua', () {
-        expect(coachReplyBlock('Bạn đang tập bi-a 9 bi.', newPlayerFacts), isNull);
-        expect(coachReplyBlock('Bi-a 9 bi cần Phòng thủ tốt.', newPlayerFacts), isNull);
+        expect(
+          coachReplyBlock('Bạn đang tập bi-a 9 bi.', newPlayerFacts),
+          isNull,
+        );
+        expect(
+          coachReplyBlock('Bi-a 9 bi cần Phòng thủ tốt.', newPlayerFacts),
+          isNull,
+        );
       });
 
       test('"trong" không phải ngữ cảnh ván đấu: mẫu số bịa vẫn bị chặn', () {
-        expect(coachReplyBlock('Bạn ăn 3 trong 9 bi.', newPlayerFacts), CoachBlockRule.unknownNumber);
+        expect(
+          coachReplyBlock('Bạn ăn 3 trong 9 bi.', newPlayerFacts),
+          CoachBlockRule.unknownNumber,
+        );
       });
     });
 
@@ -241,61 +362,128 @@ void main() {
 
       test('độ dày chạm bi "¾ / ½ / ¼ / ⅛ bi" (chữ của app) vẫn cho qua', () {
         for (final f in ['¾', '½', '¼', '⅛']) {
-          expect(coachReplyBlock('Ăn $f bi, lệch bên phải.', facts), isNull, reason: f);
+          expect(
+            coachReplyBlock('Ăn $f bi, lệch bên phải.', facts),
+            isNull,
+            reason: f,
+          );
         }
       });
 
       test('ký tự vô hình THAY dấu cách hay CHEN giữa chữ không lách được luật chữ', () {
-        expect(coachReplyBlock('Cách tối\u200Bưu là đánh trô bi.', facts), CoachBlockRule.optimal);
-        expect(coachReplyBlock('Cách tối ư\u00ADu là đánh trô bi.', facts), CoachBlockRule.optimal);
-        expect(coachReplyBlock('Ngắm l\u2060ệch một chút.', facts), CoachBlockRule.aimShift);
-        expect(coachReplyBlock('Dùng B\u200DHE.', facts), CoachBlockRule.spinRatio);
-        expect(coachReplyBlock('Góc 30\u200Bđộ.', facts), CoachBlockRule.degree);
+        expect(
+          coachReplyBlock('Cách tối\u200Bưu là đánh trô bi.', facts),
+          CoachBlockRule.optimal,
+        );
+        expect(
+          coachReplyBlock('Cách tối ư\u00ADu là đánh trô bi.', facts),
+          CoachBlockRule.optimal,
+        );
+        expect(
+          coachReplyBlock('Ngắm l\u2060ệch một chút.', facts),
+          CoachBlockRule.aimShift,
+        );
+        expect(
+          coachReplyBlock('Dùng B\u200DHE.', facts),
+          CoachBlockRule.spinRatio,
+        );
+        expect(
+          coachReplyBlock('Góc 30\u200Bđộ.', facts),
+          CoachBlockRule.degree,
+        );
         // 4 và 7 có trong facts, 47 thì không.
-        expect(coachReplyBlock('Bạn đã thắng 4\u200C7 trận.', facts), CoachBlockRule.unknownNumber);
+        expect(
+          coachReplyBlock('Bạn đã thắng 4\u200C7 trận.', facts),
+          CoachBlockRule.unknownNumber,
+        );
         // Xoá ký tự vô hình thì "haimươi" lọt luật chữ số; đọc thêm bản thay
         // bằng dấu cách ("hai mươi") mới chặn được.
-        expect(coachReplyBlock('Bạn đã tập hai\u200Bmươi buổi.', facts), CoachBlockRule.unknownNumber);
+        expect(
+          coachReplyBlock('Bạn đã tập hai\u200Bmươi buổi.', facts),
+          CoachBlockRule.unknownNumber,
+        );
       });
 
       test('khoảng trắng không ngắt dòng (U+00A0, U+202F, U+2007) đọc như dấu cách', () {
-        expect(coachReplyBlock('Cách tối\u00A0ưu là đánh trô bi.', facts), CoachBlockRule.optimal);
-        expect(coachReplyBlock('Đừng lệch\u202Fđiểm ngắm.', facts), CoachBlockRule.aimShift);
+        expect(
+          coachReplyBlock('Cách tối\u00A0ưu là đánh trô bi.', facts),
+          CoachBlockRule.optimal,
+        );
+        expect(
+          coachReplyBlock('Đừng lệch\u202Fđiểm ngắm.', facts),
+          CoachBlockRule.aimShift,
+        );
         expect(coachReplyBlock('Có 5\u2007nhóm cần xem.', facts), isNull);
       });
 
       test('câu chỉ có ký tự vô hình là câu rỗng', () {
         expect(coachReplyBlock('\u200B\u200B', facts), CoachBlockRule.empty);
-        expect(filterCoachReply('\u200B\u2060', facts), (text: '', insufficient: true));
+        expect(filterCoachReply('\u200B\u2060', facts), (
+          text: '',
+          insufficient: true,
+        ));
       });
     });
 
     group('M2. lượng áp phê bằng đầu cơ', () {
       test('"Áp phê phải 1 đầu cơ" bị chặn như spinRatio', () {
-        expect(coachReplyBlock('Áp phê phải 1 đầu cơ.', const <String, Object?>{}), CoachBlockRule.spinRatio);
+        expect(
+          coachReplyBlock('Áp phê phải 1 đầu cơ.', const <String, Object?>{}),
+          CoachBlockRule.spinRatio,
+        );
       });
 
       test('vẫn bị chặn khi con số có trong facts', () {
         // 2 có trong facts (sessions của safety).
-        expect(coachReplyBlock('Áp phê trái 2 đầu cơ là đủ.', facts), CoachBlockRule.spinRatio);
-        expect(coachReplyBlock('Lệch 0,62 đầu gậy.', facts), CoachBlockRule.spinRatio);
+        expect(
+          coachReplyBlock('Áp phê trái 2 đầu cơ là đủ.', facts),
+          CoachBlockRule.spinRatio,
+        );
+        expect(
+          coachReplyBlock('Lệch 0,62 đầu gậy.', facts),
+          CoachBlockRule.spinRatio,
+        );
       });
 
       test('thứ tự luật F11: độ trước, rồi ngắm lệch, rồi mới tới đầu cơ', () {
-        expect(coachReplyBlock('Cắt 30 độ, áp phê 1 đầu cơ.', facts), CoachBlockRule.degree);
-        expect(coachReplyBlock('Ngắm lệch 1 đầu cơ.', facts), CoachBlockRule.aimShift);
+        expect(
+          coachReplyBlock('Cắt 30 độ, áp phê 1 đầu cơ.', facts),
+          CoachBlockRule.degree,
+        );
+        expect(
+          coachReplyBlock('Ngắm lệch 1 đầu cơ.', facts),
+          CoachBlockRule.aimShift,
+        );
       });
 
       test('"đầu cơ" không kèm số vẫn cho qua', () {
-        expect(coachReplyBlock('Nhớ bảo dưỡng đầu cơ trước giải.', facts), isNull);
+        expect(
+          coachReplyBlock('Nhớ bảo dưỡng đầu cơ trước giải.', facts),
+          isNull,
+        );
       });
     });
 
-    test('M8. "triệu chứng" không phải số; "hàng chục", "hàng triệu" vẫn bị chặn', () {
-      expect(coachReplyBlock('Triệu chứng: bi cái hay bị trôi sau cú đánh.', facts), isNull);
-      expect(coachReplyBlock('Bạn đã tập hàng chục buổi.', facts), CoachBlockRule.unknownNumber);
-      expect(coachReplyBlock('Có hàng triệu cách tập.', facts), CoachBlockRule.unknownNumber);
-    });
+    test(
+      'M8. "triệu chứng" không phải số; "hàng chục", "hàng triệu" vẫn bị chặn',
+      () {
+        expect(
+          coachReplyBlock(
+            'Triệu chứng: bi cái hay bị trôi sau cú đánh.',
+            facts,
+          ),
+          isNull,
+        );
+        expect(
+          coachReplyBlock('Bạn đã tập hàng chục buổi.', facts),
+          CoachBlockRule.unknownNumber,
+        );
+        expect(
+          coachReplyBlock('Có hàng triệu cách tập.', facts),
+          CoachBlockRule.unknownNumber,
+        );
+      },
+    );
 
     test('chuỗi Vi của huấn luyện viên vẫn cho qua bộ lọc chat', () {
       final lines = [
@@ -308,7 +496,8 @@ void main() {
         Vi.coachChatThinking,
         Vi.safetyThickness(1, ThicknessSide.full),
         for (final t in [0.75, 0.5, 0.25, 0.125])
-          for (final side in [ThicknessSide.left, ThicknessSide.right]) Vi.safetyThickness(t, side),
+          for (final side in [ThicknessSide.left, ThicknessSide.right])
+            Vi.safetyThickness(t, side),
       ];
       for (final line in lines) {
         // facts mang chính các số của câu: chỉ còn luật chữ và luật ký tự được thử.
@@ -321,25 +510,45 @@ void main() {
         expect(coachReplyBlock('Bạn có 2 lựa chọn:', newPlayerFacts), isNull);
         expect(coachReplyBlock('Có 2 phương án', newPlayerFacts), isNull);
         expect(
-          coachReplyBlock('Bạn có 2 lựa chọn:\n1. Tập Ngắm bi.\n2. Tập Phòng thủ.', newPlayerFacts),
+          coachReplyBlock(
+            'Bạn có 2 lựa chọn:\n1. Tập Ngắm bi.\n2. Tập Phòng thủ.',
+            newPlayerFacts,
+          ),
           isNull,
         );
       });
 
       test('"bước" không phải từ chỉ số lượng: "2 bước" nói về dữ liệu Lộ trình, vẫn bị chặn', () {
-        expect(coachReplyBlock('Bạn đã xong 2 bước của Lộ trình.', newPlayerFacts), CoachBlockRule.unknownNumber);
+        expect(
+          coachReplyBlock('Bạn đã xong 2 bước của Lộ trình.', newPlayerFacts),
+          CoachBlockRule.unknownNumber,
+        );
       });
 
       test('"nửa đầu cơ" là lượng áp phê: bị chặn như spinRatio', () {
-        expect(coachReplyBlock('Áp phê trái nửa đầu cơ.', newPlayerFacts), CoachBlockRule.spinRatio);
-        expect(coachReplyBlock('Nửa đầu gậy là đủ.', newPlayerFacts), CoachBlockRule.spinRatio);
+        expect(
+          coachReplyBlock('Áp phê trái nửa đầu cơ.', newPlayerFacts),
+          CoachBlockRule.spinRatio,
+        );
+        expect(
+          coachReplyBlock('Nửa đầu gậy là đủ.', newPlayerFacts),
+          CoachBlockRule.spinRatio,
+        );
       });
 
-      test('độ dày chạm bi vẫn cho qua: "Ăn ½ bi", "Ăn nửa bi", "Ăn trọn bi"', () {
-        for (final text in ['Ăn ½ bi, lệch bên trái.', 'Ăn nửa bi, lệch bên phải.', 'Ăn trọn bi.', 'Ăn ¼ bi.']) {
-          expect(coachReplyBlock(text, newPlayerFacts), isNull, reason: text);
-        }
-      });
+      test(
+        'độ dày chạm bi vẫn cho qua: "Ăn ½ bi", "Ăn nửa bi", "Ăn trọn bi"',
+        () {
+          for (final text in [
+            'Ăn ½ bi, lệch bên trái.',
+            'Ăn nửa bi, lệch bên phải.',
+            'Ăn trọn bi.',
+            'Ăn ¼ bi.',
+          ]) {
+            expect(coachReplyBlock(text, newPlayerFacts), isNull, reason: text);
+          }
+        },
+      );
     });
   });
 }

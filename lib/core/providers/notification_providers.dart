@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:poolcoachai/core/config.dart';
 import 'package:poolcoachai/core/providers/auth_providers.dart';
 import 'package:poolcoachai/core/providers/database_provider.dart';
 import 'package:poolcoachai/core/providers/async_gate.dart';
@@ -10,6 +13,7 @@ import 'package:poolcoachai/data/notifications/notification_prefs_store.dart';
 import 'package:poolcoachai/data/notifications/notification_schedule_version_store.dart';
 import 'package:poolcoachai/data/notifications/notification_service.dart';
 import 'package:poolcoachai/data/notifications/recommendation_seen_store.dart';
+import 'package:poolcoachai/data/notifications/push_service.dart';
 import 'package:poolcoachai/domain/notifications/notification_log.dart';
 import 'package:poolcoachai/domain/notifications/notification_plan.dart';
 import 'package:poolcoachai/domain/notifications/notification_prefs.dart';
@@ -25,9 +29,10 @@ final notificationPrefsStoreProvider = Provider<NotificationPrefsStore>(
 /// [AsyncLoading] tới khi đọc xong: dịch vụ không được báo gì trước đó,
 /// kẻo báo nhầm loại người dùng đã tắt.
 final notificationPrefsProvider =
-    NotifierProvider<NotificationPrefsController, AsyncValue<NotificationPrefs>>(
-      NotificationPrefsController.new,
-    );
+    NotifierProvider<
+      NotificationPrefsController,
+      AsyncValue<NotificationPrefs>
+    >(NotificationPrefsController.new);
 
 class NotificationPrefsController
     extends Notifier<AsyncValue<NotificationPrefs>> {
@@ -61,15 +66,40 @@ class NotificationPrefsController
     if (userId == null) return;
     try {
       await ref.read(notificationPrefsStoreProvider).save(userId, next);
+      unawaited(ref.read(pushServiceProvider).syncSettings());
     } on Object {
       // Không lưu được thì lựa chọn chỉ có hiệu lực tới khi mở lại app.
     }
+  }
+
+  void setRemote(NotificationPrefs prefs) {
+    if (state.value == prefs) return;
+    state = AsyncData(prefs);
   }
 }
 
 final recommendationSeenStoreProvider = Provider<RecommendationSeenStore>(
   (ref) => SharedPreferencesRecommendationSeenStore(),
 );
+
+final pushLeaseStatusProvider =
+    NotifierProvider<PushLeaseStatusController, PushLeaseStatus?>(
+      PushLeaseStatusController.new,
+    );
+
+class PushLeaseStatusController extends Notifier<PushLeaseStatus?> {
+  @override
+  PushLeaseStatus? build() => null;
+
+  void update(PushLeaseStatus? status) => state = status;
+}
+
+class PushLeaseStatus {
+  const PushLeaseStatus({required this.userId, required this.until});
+
+  final String userId;
+  final DateTime until;
+}
 
 /// Cặp gợi ý người đang đăng nhập thấy lần cuối trên Trang chủ.
 ///
@@ -92,10 +122,7 @@ class RecommendationSeenController
     ref
         .read(recommendationSeenStoreProvider)
         .load(userId)
-        .then<SeenRecommendation?>(
-          (seen) => seen,
-          onError: (Object _) => null,
-        )
+        .then<SeenRecommendation?>((seen) => seen, onError: (Object _) => null)
         .then((seen) {
           // Đã ghi trong lúc đang đọc thì giữ cặp mới nhất.
           if (!disposed && state is AsyncLoading) state = AsyncData(seen);
@@ -114,9 +141,15 @@ class RecommendationSeenController
     state = AsyncData(seen);
     try {
       await ref.read(recommendationSeenStoreProvider).save(userId, seen);
+      unawaited(ref.read(pushServiceProvider).syncSettings());
     } on Object {
       // Không lưu được thì chỉ nhớ tới khi mở lại app.
     }
+  }
+
+  void setRemote(SeenRecommendation? seen) {
+    if (state.value == seen) return;
+    state = AsyncData(seen);
   }
 }
 
@@ -125,33 +158,72 @@ class RecommendationSeenController
 /// [AsyncLoading] khi chưa có tài khoản hoặc còn nguồn đang tải / đang tải
 /// lại: dịch vụ giữ nguyên gợi ý đã đặt. [AsyncError] khi một nguồn lỗi: dịch
 /// vụ bỏ gợi ý, các loại khác vẫn chạy.
-final recommendationSourceProvider =
-    Provider<AsyncValue<RecommendationSource>>((ref) {
-      final userId = ref.watch(currentUserIdProvider);
-      final inputs = ref.watch(recommendationInputsProvider);
-      final seen = ref.watch(recommendationSeenProvider);
-      if (userId == null) return const AsyncLoading();
-      final blocked = gate<RecommendationSource>([inputs, seen]);
-      if (blocked != null) return blocked;
-      return AsyncData(
-        RecommendationSource(
-          userId: userId,
-          inputs: inputs.requireValue,
-          seen: seen.requireValue,
-        ),
-      );
-    });
+final recommendationSourceProvider = Provider<AsyncValue<RecommendationSource>>(
+  (ref) {
+    final userId = ref.watch(currentUserIdProvider);
+    final inputs = ref.watch(recommendationInputsProvider);
+    final seen = ref.watch(recommendationSeenProvider);
+    if (userId == null) return const AsyncLoading();
+    final blocked = gate<RecommendationSource>([inputs, seen]);
+    if (blocked != null) return blocked;
+    return AsyncData(
+      RecommendationSource(
+        userId: userId,
+        inputs: inputs.requireValue,
+        seen: seen.requireValue,
+      ),
+    );
+  },
+);
 
 /// Nhật ký thông báo của người đang đăng nhập; null khi chưa đăng nhập.
-final notificationLogRepositoryProvider =
-    Provider<NotificationLogRepository?>((ref) {
-      final userId = ref.watch(currentUserIdProvider);
-      if (userId == null) return null;
-      return NotificationLogRepository(
-        ref.watch(appDatabaseProvider),
-        userId: userId,
-      );
-    });
+final pushServiceProvider = Provider<PushService>((ref) {
+  final service = PushService(
+    auth: ref.watch(authRepositoryProvider),
+    db: ref.watch(appDatabaseProvider),
+    now: ref.watch(nowProvider),
+    vapidPublicKey: vapidPublicKey,
+    prefsStore: ref.watch(notificationPrefsStoreProvider),
+    seenStore: ref.watch(recommendationSeenStoreProvider),
+    onLease: ({required userId, required kinds, required until}) {
+      ref
+          .read(notificationServiceProvider)
+          .setPushLease(userId: userId, kinds: kinds, until: until);
+      ref
+          .read(pushLeaseStatusProvider.notifier)
+          .update(PushLeaseStatus(userId: userId, until: until));
+    },
+    onRemotePrefs: (userId, prefs) {
+      if (ref.read(currentUserIdProvider) == userId) {
+        ref.read(notificationPrefsProvider.notifier).setRemote(prefs);
+      }
+    },
+    onRemoteSeen: (userId, seen) {
+      if (ref.read(currentUserIdProvider) == userId) {
+        ref.read(recommendationSeenProvider.notifier).setRemote(seen);
+      }
+    },
+  );
+  ref.listen(notificationPrefsProvider, (_, next) {
+    if (next.hasValue) unawaited(service.syncSettings());
+  });
+  ref.listen(recommendationSeenProvider, (_, next) {
+    if (next.hasValue) unawaited(service.syncSettings());
+  });
+  ref.onDispose(service.dispose);
+  return service;
+});
+
+final notificationLogRepositoryProvider = Provider<NotificationLogRepository?>((
+  ref,
+) {
+  final userId = ref.watch(currentUserIdProvider);
+  if (userId == null) return null;
+  return NotificationLogRepository(
+    ref.watch(appDatabaseProvider),
+    userId: userId,
+  );
+});
 
 final notificationLogProvider = StreamProvider<List<NotificationLogEntry>>(
   (ref) =>

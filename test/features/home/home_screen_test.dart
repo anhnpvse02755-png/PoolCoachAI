@@ -127,6 +127,7 @@ void main() {
           time: '19:00',
           label: 'Tập điều bi',
           cat: SkillCategory.position,
+          durationMinutes: 30,
         ),
       ],
       timerSessions: [
@@ -141,6 +142,7 @@ void main() {
     expect(find.text(Vi.homeScheduleTitle), findsOneWidget);
     expect(find.text('Tập điều bi'), findsOneWidget);
     expect(find.text('19:00'), findsOneWidget);
+    expect(find.text(Vi.homeScheduledMinutes(30)), findsOneWidget);
     expect(find.text(Vi.homePracticeWeek(1800)), findsOneWidget);
   });
 

@@ -232,9 +232,29 @@ async function ensureCollection(name, note, fields, { owned = true } = {}) {
   }
 }
 
+async function ensureFieldShape(collection, field, { type, nullable: isNullable }) {
+  const current = await api('GET', `/fields/${collection}/${field}`, undefined, token);
+  const schema = { ...(current?.schema ?? {}) };
+  let changed = false;
+  if (type && current.type !== type) {
+    changed = true;
+  }
+  if (isNullable !== undefined && schema.is_nullable !== isNullable) {
+    schema.is_nullable = isNullable;
+    changed = true;
+  }
+  if (!changed) return;
+  await api('PATCH', `/fields/${collection}/${field}`, {
+    ...(type ? { type } : {}),
+    schema,
+  }, token);
+  console.log(`Cập nhật kiểu ${collection}.${field}`);
+}
+
 const nullable = (field, type) => ({ field, type, schema: { is_nullable: true } });
 const required = (field, type) => ({ field, type, schema: { is_nullable: false } });
 const pk = { field: 'id', type: 'uuid', schema: { is_primary_key: true, is_nullable: false } };
+const stringPk = { field: 'id', type: 'string', schema: { is_primary_key: true, is_nullable: false } };
 
 await ensureCollection('player_ranks', 'Hạng người chơi PoolCoachAI — mỗi tài khoản một dòng, id = id người dùng', [
   pk,
@@ -284,6 +304,77 @@ await ensureCollection('skill_tests', 'Lần kiểm tra kỹ năng (Skill Test) 
   nullable('pass_threshold', 'float'),
   nullable('target', 'float'),
 ]);
+
+// ─── P6b-1. Push notification collections ───────────────────────────────
+await ensureCollection('notification_settings', 'Cài đặt thông báo đẩy theo tài khoản', [
+  pk,
+  required('recommendation', 'boolean'),
+  required('maintenance', 'boolean'),
+  required('schedule', 'boolean'),
+  required('streak', 'boolean'),
+  required('prefs_updated_at', 'timestamp'),
+  nullable('last_seen_cat', 'string'),
+  nullable('last_seen_drill_id', 'string'),
+  nullable('last_seen_at', 'timestamp'),
+  nullable('timezone', 'string'),
+]);
+for (const field of [
+  'schedule_enabled',
+  'streak_enabled',
+  'maintenance_enabled',
+  'recommendation_enabled',
+  'recommendation_seen_id',
+  'recommendation_seen_at',
+  'updated_at',
+]) {
+  if (await exists(`/fields/notification_settings/${field}`)) {
+    await ensureFieldShape('notification_settings', field, { nullable: true });
+  }
+}
+await ensureCollection('push_devices', 'Thiết bị nhận thông báo đẩy — chỉ PushService quản lý', [
+  stringPk,
+  required('user', 'uuid'),
+  required('channel', 'string'),
+  required('endpoint', 'text'),
+  nullable('auth_key', 'text'),
+  nullable('p256dh_key', 'text'),
+  nullable('fcm_token', 'text'),
+  nullable('seed_fingerprint', 'string'),
+  nullable('platform', 'string'),
+  nullable('timezone', 'string'),
+  required('mode', 'string'),
+  nullable('server_kinds', 'json'),
+  nullable('lease_until', 'timestamp'),
+  required('created_at', 'timestamp'),
+  required('last_seen_at', 'timestamp'),
+  required('failure_count', 'integer'),
+  nullable('last_success_at', 'timestamp'),
+  nullable('last_ack_at', 'timestamp'),
+], { owned: false });
+await ensureFieldShape('push_devices', 'id', { type: 'string', nullable: false });
+if (await exists('/fields/push_devices/registered_at')) {
+  await ensureFieldShape('push_devices', 'registered_at', { nullable: true });
+}
+await ensureCollection('push_deliveries', 'Thông báo đã gửi thành công tới thiết bị', [
+  stringPk,
+  required('user', 'uuid'),
+  required('device', 'string'),
+  required('notification_id', 'integer'),
+  required('kind', 'string'),
+  required('key', 'string'),
+  required('at', 'timestamp'),
+  required('valid_until', 'timestamp'),
+  nullable('sent_at', 'timestamp'),
+  nullable('shown_at', 'timestamp'),
+  required('title', 'text'),
+  required('body', 'text'),
+  nullable('payload', 'text'),
+  nullable('failure_code', 'string'),
+], { owned: false });
+await ensureFieldShape('push_deliveries', 'id', { type: 'string', nullable: false });
+await ensureFieldShape('push_deliveries', 'shown_at', { nullable: true });
+await ensureUserRelation('push_devices', 'user');
+await ensureUserRelation('push_deliveries', 'user');
 
 // ─── 1c. Lộ trình (spec 2026-10-15 mục 6) ─────────────────────────────────
 // player_goals: mỗi tài khoản một dòng, id = id người dùng; bỏ mục tiêu thì
@@ -403,6 +494,7 @@ await ensureCollection('schedule_slots', 'Khung giờ trong lịch tập hằng 
   required('day', 'integer'),
   required('time', 'string'),
   required('label', 'string'),
+  nullable('duration_min', 'integer'),
   nullable('cat', 'string'),
   // Nhóm nâng cao (Dựng cơ, Nhảy bi, Mát xê): bản đã phát hành ném khi gặp tên lạ ở `cat`,
   // nên tên mới chỉ đi trong trường _ext mà bản cũ không bao giờ xin.
@@ -672,6 +764,24 @@ const desiredPermissions = [
     permissions: { user_created: self },
     validation: {},
   },
+  // P6b: thiết bị đẩy là dữ liệu dịch vụ, Player không có quyền.
+  // Settings và deliveries dùng dòng thuộc tài khoản Player.
+  {
+    collection: 'notification_settings',
+    action: 'create',
+    fields: ['id', 'recommendation', 'maintenance', 'schedule', 'streak', 'prefs_updated_at', 'last_seen_cat', 'last_seen_drill_id', 'last_seen_at', 'timezone'],
+    permissions: {},
+    validation: {},
+  },
+  { collection: 'notification_settings', action: 'read', fields: ['*'], permissions: { user_created: self } },
+  {
+    collection: 'notification_settings',
+    action: 'update',
+    fields: ['recommendation', 'maintenance', 'schedule', 'streak', 'prefs_updated_at', 'last_seen_cat', 'last_seen_drill_id', 'last_seen_at', 'timezone'],
+    permissions: { user_created: self },
+    validation: {},
+  },
+  { collection: 'push_deliveries', action: 'read', fields: ['*'], permissions: { user: self } },
 ];
 
 {
@@ -754,6 +864,126 @@ if (!existingServiceUser) {
 }
 if (!serviceToken) {
   console.log('NOTE người dùng dịch vụ coach-chat chưa có token — chạy lại với COACH_CHAT_SERVICE_TOKEN');
+}
+
+// ─── 3c. Role PushService và quyền trên push collections ─────────────
+const pushRole = await findOrCreate('/roles', 'PushService', {
+  name: 'PushService',
+  icon: 'notifications_active',
+  description: 'Dịch vụ server/notify — quản lý thiết bị và nhật ký giao thông báo',
+});
+const pushPolicy = await findOrCreate('/policies', 'PushService', {
+  name: 'PushService',
+  icon: 'notifications_active',
+  admin_access: false,
+  app_access: false,
+  description: 'Quyền của dịch vụ PushServer trên push_devices/push_deliveries',
+});
+const pushLinks = await api(
+  'GET',
+  `/access?filter[role][_eq]=${pushRole.id}&filter[policy][_eq]=${pushPolicy.id}`,
+  undefined,
+  token,
+);
+if (!pushLinks.length) {
+  await api('POST', '/access', { role: pushRole.id, policy: pushPolicy.id }, token);
+}
+{
+  const desired = [
+    { collection: 'notification_settings', action: 'read', fields: ['*'], permissions: {} },
+    {
+      collection: 'drill_logs',
+      action: 'read',
+      fields: ['id', 'drill_id', 'date', 'score', 'attempts', 'notes', 'duration_sec', 'user_created'],
+      permissions: {},
+    },
+    {
+      collection: 'timer_sessions',
+      action: 'read',
+      fields: ['id', 'date', 'duration_sec', 'cat', 'cat_ext', 'cue_id', 'user_created'],
+      permissions: {},
+    },
+    {
+      collection: 'schedule_slots',
+      action: 'read',
+      fields: ['id', 'day', 'time', 'label', 'duration_min', 'cat', 'cat_ext', 'cat_ext_at', 'updated_at', 'is_deleted', 'user_created'],
+      permissions: {},
+    },
+    {
+      collection: 'cue_equipment',
+      action: 'read',
+      fields: ['id', 'name', 'type', 'weight_grams', 'shaft_brand', 'tip_diameter_mm', 'tip_brand', 'tip_hardness', 'butt_brand', 'skill_categories', 'skill_categories_ext', 'last_tip_maintenance', 'tip_maintenance_due_date', 'updated_at', 'is_deleted', 'user_created'],
+      permissions: {},
+    },
+    {
+      collection: 'pool_matches',
+      action: 'read',
+      fields: ['id', 'game_type', 'player_name', 'opponent_name', 'target_racks', 'rack_winners', 'shots', 'cue_id', 'started_at', 'completed_at', 'updated_at', 'is_deleted', 'tournament_id', 'round_label', 'user_created'],
+      permissions: {},
+    },
+    {
+      collection: 'bu_tests',
+      action: 'read',
+      fields: ['id', 'started_at', 'completed_at', 'cancelled_at', 'table_size', 'exam_i_score', 'exam_ii_version', 'exam_ii_score', 'total_score', 'result_rank', 'user_created'],
+      permissions: {},
+    },
+    {
+      collection: 'bu_drill_results',
+      action: 'read',
+      fields: ['id', 'test_id', 'drill_id', 'attempts', 'score', 'recorded_at', 'user_created'],
+      permissions: {},
+    },
+    {
+      collection: 'push_devices',
+      action: 'create',
+      fields: ['*'],
+      permissions: {},
+      validation: {},
+    },
+    { collection: 'push_devices', action: 'read', fields: ['*'], permissions: {} },
+    { collection: 'push_devices', action: 'update', fields: ['*'], permissions: {} },
+    { collection: 'push_devices', action: 'delete', fields: ['*'], permissions: {} },
+    {
+      collection: 'push_deliveries',
+      action: 'create',
+      fields: ['*'],
+      permissions: {},
+      validation: {},
+    },
+    { collection: 'push_deliveries', action: 'read', fields: ['*'], permissions: {} },
+    { collection: 'push_deliveries', action: 'update', fields: ['*'], permissions: {} },
+    { collection: 'push_deliveries', action: 'delete', fields: ['*'], permissions: {} },
+  ];
+  const { newCount, oldCount } = await replacePermissions(pushPolicy.id, desired);
+  console.log(`Đặt ${newCount} quyền cho PushService policy (xoá ${oldCount} quyền cũ)`);
+}
+
+const pushEmail = 'push-service@poolcoachai.example.com';
+const pushServiceToken = process.env.PUSH_SERVICE_TOKEN;
+const pushUsers = await api(
+  'GET',
+  `/users?filter[email][_eq]=${encodeURIComponent(pushEmail)}&fields=id`,
+  undefined,
+  token,
+);
+const pushUser = pushUsers[0] ?? null;
+if (!pushUser) {
+  await api('POST', '/users', {
+    email: pushEmail,
+    role: pushRole.id,
+    status: 'active',
+    first_name: 'push',
+    ...(pushServiceToken ? { token: pushServiceToken } : {}),
+  }, token);
+  console.log(`Tạo người dùng dịch vụ ${pushEmail}`);
+} else if (pushServiceToken) {
+  await api('PATCH', `/users/${pushUser.id}`, { token: pushServiceToken, role: pushRole.id }, token);
+  console.log(`Cập nhật token và role người dùng dịch vụ ${pushEmail}`);
+} else {
+  console.log(`Người dùng dịch vụ ${pushEmail} đã có (bỏ qua — không đặt PUSH_SERVICE_TOKEN)`);
+}
+if (!pushServiceToken) {
+  console.log('NOTE người dùng dịch vụ push chưa có token — chạy lại với PUSH_SERVICE_TOKEN');
 }
 
 // ─── 4. Đăng ký công khai ───────────────────────────────────────────────────

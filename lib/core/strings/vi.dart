@@ -708,6 +708,8 @@ abstract final class Vi {
       'Thiết bị hoặc trình duyệt này không hỗ trợ thông báo.';
   static const notificationsBackgroundNote =
       'Trên điện thoại, thông báo vẫn đến khi ứng dụng đang đóng.';
+  static const notificationsServerPushNote =
+      'Thông báo đã đăng ký có thể được gửi ngay cả khi trình duyệt đang đóng.';
   static const notificationsRecommendationLimit =
       'Gợi ý tập mới được tính từ dữ liệu trên máy này lúc ứng dụng mở lần cuối. Nếu bạn tập trên máy khác, thông báo có thể chưa theo kịp.';
   static String get notificationsWebOnlyWhileOpen =>
@@ -727,6 +729,8 @@ abstract final class Vi {
 
   static const homeScheduleTitle = 'Lịch tập hôm nay';
   static const homeNoScheduleToday = 'Hôm nay chưa có lịch tập.';
+  static String homeScheduledMinutes(int minutes) =>
+      'Thời lượng mục tiêu đã đặt: $minutes phút';
   static const homeTodayTitle = 'Hôm nay';
   static const homeDrillTitle = 'Bài tập gợi ý';
   static const homeDrillOpen = 'Mở';
@@ -791,6 +795,8 @@ abstract final class Vi {
   static const scheduleLabel = 'Tên buổi tập';
   static const scheduleChooseDay = 'Ngày trong tuần';
   static const scheduleChooseTime = 'Giờ bắt đầu';
+  static const scheduleChooseDuration = 'Thời lượng mục tiêu';
+  static const scheduleNoDuration = 'Không đặt';
   static const scheduleChooseCategory = 'Nhóm kỹ năng (không bắt buộc)';
   static const scheduleNoCategory = 'Không chọn';
   static const scheduleSave = 'Lưu lịch';

@@ -39,7 +39,9 @@ DrillRowsCompanion toDrillRow(Drill drill) {
     passThreshold: drill.passThreshold != null
         ? drift.Value(drill.passThreshold)
         : const drift.Value.absent(),
-    target: drill.target != null ? drift.Value(drill.target!.toDouble()) : const drift.Value.absent(),
+    target: drill.target != null
+        ? drift.Value(drill.target!.toDouble())
+        : const drift.Value.absent(),
   );
 }
 
@@ -141,6 +143,7 @@ ScheduleSlot toScheduleSlot(ScheduleSlotRow row) {
     time: row.time,
     label: row.label,
     cat: row.cat != null ? _parseCategory(row.cat!) : null,
+    durationMinutes: row.durationMin,
   );
 }
 
@@ -153,6 +156,7 @@ ScheduleSlotRowsCompanion toScheduleSlotRow(ScheduleSlot slot) {
     cat: slot.cat != null
         ? drift.Value(slot.cat!.name)
         : const drift.Value.absent(),
+    durationMin: drift.Value(slot.durationMinutes),
   );
 }
 
@@ -223,27 +227,28 @@ CueEquipmentRowsCompanion toCueEquipmentRow(
   required String userId,
   DateTime? syncedAt,
   bool isDeleted = false,
-}) =>
-    CueEquipmentRowsCompanion(
-      id: drift.Value(cue.id),
-      userId: drift.Value(userId),
-      name: drift.Value(cue.name),
-      type: drift.Value(cue.type.name),
-      weightGrams: drift.Value(cue.weightGrams),
-      shaftBrand: drift.Value(cue.shaftBrand),
-      shaftDiameterMm: drift.Value(cue.shaftDiameterMm),
-      tipBrand: drift.Value(cue.tipBrand),
-      tipHardness: drift.Value(cue.tipHardness?.name),
-      buttBrand: drift.Value(cue.buttBrand),
-      skillCategories: drift.Value(
-        _stringListToJson(cue.skillCategories.map((category) => category.name).toList()),
-      ),
-      lastTipMaintenance: drift.Value(cue.lastTipMaintenance),
-      tipMaintenanceDueDate: drift.Value(cue.tipMaintenanceDueDate),
-      updatedAt: drift.Value(cue.updatedAt),
-      syncedAt: drift.Value(syncedAt),
-      isDeleted: drift.Value(isDeleted),
-    );
+}) => CueEquipmentRowsCompanion(
+  id: drift.Value(cue.id),
+  userId: drift.Value(userId),
+  name: drift.Value(cue.name),
+  type: drift.Value(cue.type.name),
+  weightGrams: drift.Value(cue.weightGrams),
+  shaftBrand: drift.Value(cue.shaftBrand),
+  shaftDiameterMm: drift.Value(cue.shaftDiameterMm),
+  tipBrand: drift.Value(cue.tipBrand),
+  tipHardness: drift.Value(cue.tipHardness?.name),
+  buttBrand: drift.Value(cue.buttBrand),
+  skillCategories: drift.Value(
+    _stringListToJson(
+      cue.skillCategories.map((category) => category.name).toList(),
+    ),
+  ),
+  lastTipMaintenance: drift.Value(cue.lastTipMaintenance),
+  tipMaintenanceDueDate: drift.Value(cue.tipMaintenanceDueDate),
+  updatedAt: drift.Value(cue.updatedAt),
+  syncedAt: drift.Value(syncedAt),
+  isDeleted: drift.Value(isDeleted),
+);
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 

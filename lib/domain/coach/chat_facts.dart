@@ -14,6 +14,7 @@ typedef TodayFacts = ({
   int streak,
   int practiceMinutesThisWeek,
   List<String> scheduledToday,
+  List<int?> scheduledDurationMinutesToday,
 });
 
 /// Trận gần nhất, dạng dữ liệu — chỉ tính cú của chính người chơi.
@@ -31,19 +32,28 @@ typedef LastMatchFacts = ({
 });
 
 /// Tổng quan các trận gần nhất, dạng dữ liệu (luật R3).
-typedef MatchFacts = ({int played, int won, int lost, LastMatchFacts? last, MatchAnalysis analysis});
+typedef MatchFacts = ({
+  int played,
+  int won,
+  int lost,
+  LastMatchFacts? last,
+  MatchAnalysis analysis,
+});
 
 /// Chuyển gợi ý hôm nay sang dữ liệu cho Coach Chat (luật R2).
 TodayFacts todayFactsOf(TodayRecommendation today) => (
-      category: today.cat,
-      reason: today.reason,
-      drillId: today.drill?.id,
-      drillName: today.drill?.name,
-      articleTitle: today.article?.title,
-      streak: today.streak,
-      practiceMinutesThisWeek: today.practiceSecondsThisWeek ~/ 60,
-      scheduledToday: [for (final slot in today.todaySchedule) slot.label],
-    );
+  category: today.cat,
+  reason: today.reason,
+  drillId: today.drill?.id,
+  drillName: today.drill?.name,
+  articleTitle: today.article?.title,
+  streak: today.streak,
+  practiceMinutesThisWeek: today.practiceSecondsThisWeek ~/ 60,
+  scheduledToday: [for (final slot in today.todaySchedule) slot.label],
+  scheduledDurationMinutesToday: [
+    for (final slot in today.todaySchedule) slot.durationMinutes,
+  ],
+);
 
 /// Chuyển lịch sử trận sang dữ liệu cho Coach Chat (luật R3).
 ///

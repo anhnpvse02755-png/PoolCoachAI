@@ -63,6 +63,7 @@ class ScheduleSlotRows extends Table {
   TextColumn get time => text()();
   TextColumn get label => text()();
   TextColumn get cat => text().nullable()();
+  IntColumn get durationMin => integer().nullable()();
 
   /// Lúc sửa gần nhất; bản mới hơn thắng khi đồng bộ. Null = dòng cũ.
   DateTimeColumn get updatedAt => dateTime().nullable()();
@@ -453,7 +454,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 17;
+  int get schemaVersion => 18;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -555,6 +556,9 @@ class AppDatabase extends _$AppDatabase {
       if (from < 17) {
         // Chỉ thêm bảng (spec P6a §4): không đụng dữ liệu cũ.
         await m.createTable(notificationLogRows);
+      }
+      if (from < 18) {
+        await m.addColumn(scheduleSlotRows, scheduleSlotRows.durationMin);
       }
     },
   );

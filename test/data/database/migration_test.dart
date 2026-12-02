@@ -67,7 +67,7 @@ void main() {
     final db = AppDatabase.forTesting(executor);
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 17);
+    expect(db.schemaVersion, 18);
     final legacyLog = (await db.select(db.drillLogRows).get()).single;
     expect(legacyLog.id, 'cu');
     expect(legacyLog.durationSec, isNull);
@@ -146,7 +146,7 @@ void main() {
     final db = AppDatabase.forTesting(executor);
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 17);
+    expect(db.schemaVersion, 18);
     final legacyLog = (await db.select(db.drillLogRows).get()).single;
     expect(legacyLog.id, 'cu');
     expect(legacyLog.durationSec, isNull);
@@ -190,7 +190,7 @@ void main() {
       final db = AppDatabase.forTesting(executor);
       addTearDown(db.close);
 
-      expect(db.schemaVersion, 17);
+      expect(db.schemaVersion, 18);
       expect((await db.select(db.scheduleSlotRows).get()).single.userId, '');
       expect((await db.select(db.timerSessionRows).get()).single.userId, '');
 
@@ -262,7 +262,7 @@ void main() {
     final db = AppDatabase.forTesting(executor);
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 17);
+    expect(db.schemaVersion, 18);
     expect(await db.select(db.skillTestRows).get(), isEmpty);
     final match = (await db.select(db.poolMatchRows).get()).single;
     expect(match.id, 'match-old');
@@ -323,7 +323,7 @@ void main() {
     final db = AppDatabase.forTesting(executor);
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 17);
+    expect(db.schemaVersion, 18);
     final cue = (await db.select(db.cueEquipmentRows).getSingle());
     expect(cue.id, 'cue-v8');
     expect(cue.updatedAt, isNull);
@@ -384,7 +384,7 @@ void main() {
     final db = AppDatabase.forTesting(executor);
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 17);
+    expect(db.schemaVersion, 18);
     final cue = (await db.select(db.cueEquipmentRows).getSingle());
     expect(cue.shaftDiameterMm, 12.4);
     expect(cue.shaftBrand, isNull);
@@ -415,6 +415,7 @@ void main() {
         raw.execute(
           "INSERT INTO drill_log_rows VALUES ('v10', 'd1', 1760400000, 7.0, 10, NULL, 'u1', NULL);",
         );
+        _createScheduleTableAtV17(raw);
         _createV12PoolMatchTable(raw);
         _createV13PlayerGoalTable(raw);
         raw.execute('PRAGMA user_version = 10;');
@@ -423,7 +424,7 @@ void main() {
     final db = AppDatabase.forTesting(executor);
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 17);
+    expect(db.schemaVersion, 18);
     expect((await db.select(db.drillLogRows).get()).single.id, 'v10');
     expect((await db.select(db.poolMatchRows).get()).single.isDeleted, isFalse);
     expect(await db.select(db.coachAttemptRows).get(), isEmpty);
@@ -462,6 +463,7 @@ void main() {
           raw.execute(
             "INSERT INTO drill_log_rows VALUES ('v11', 'd1', 1760400000, 7.0, 10, NULL, 'u1', NULL);",
           );
+          _createScheduleTableAtV17(raw);
           _createV12PoolMatchTable(raw);
           _createV13PlayerGoalTable(raw);
           raw.execute('PRAGMA user_version = 11;');
@@ -469,7 +471,7 @@ void main() {
       );
       final db = AppDatabase.forTesting(executor);
       addTearDown(db.close);
-      expect(db.schemaVersion, 17);
+      expect(db.schemaVersion, 18);
       final legacyLog = (await db.select(db.drillLogRows).get()).single;
       expect(legacyLog.id, 'v11');
       expect(legacyLog.durationSec, isNull);
@@ -494,6 +496,7 @@ void main() {
       setup: (raw) {
         _createV15PoolMatchTable(raw);
         _createV13PlayerGoalTable(raw);
+        _createScheduleTableAtV17(raw);
         raw.execute(
           "INSERT INTO player_goal_rows VALUES "
           "('u1', 'g1', 'lenHang', NULL, NULL, 1760400000, 1760400000, NULL);",
@@ -504,7 +507,7 @@ void main() {
     final db = AppDatabase.forTesting(executor);
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 17);
+    expect(db.schemaVersion, 18);
     final row = (await db.select(db.playerGoalRows).get()).single;
     expect([row.kind, row.targetRank], ['lenHang', null]);
   });
@@ -534,6 +537,7 @@ void main() {
           _createV15PoolMatchTable(raw);
           _createV15PlayerGoalTable(raw);
           _createV14AchievementTable(raw);
+          _createScheduleTableAtV17(raw);
           raw.execute(
             "INSERT INTO achievement_rows VALUES ('ach1', 'u1', 'chuoiNgay', '7', 1760400000, NULL);",
           );
@@ -542,7 +546,7 @@ void main() {
       );
       final db = AppDatabase.forTesting(executor);
       addTearDown(db.close);
-      expect(db.schemaVersion, 17);
+      expect(db.schemaVersion, 18);
       final kept = (await db.select(db.achievementRows).get()).single;
       expect(
         [kept.id, kept.kind, kept.refId, kept.syncedAt],
@@ -550,7 +554,7 @@ void main() {
       );
       expect(await db.select(db.skillTestRows).get(), isEmpty);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.read<int>('user_version'), 17);
+      expect(version.read<int>('user_version'), 18);
       await db
           .into(db.skillTestRows)
           .insert(
@@ -587,6 +591,7 @@ void main() {
       setup: (raw) {
         _createV15PoolMatchTable(raw);
         _createV15PlayerGoalTable(raw);
+        _createScheduleTableAtV17(raw);
         raw.execute(
           "INSERT INTO player_goal_rows VALUES ('u1', 'g1', 'chuanBiGiai', NULL, 1762000000, 1760400000, 1760400000, NULL, NULL);",
         );
@@ -595,24 +600,25 @@ void main() {
     );
     final db = AppDatabase.forTesting(executor);
     addTearDown(db.close);
-    expect(db.schemaVersion, 17);
+    expect(db.schemaVersion, 18);
     final m = (await db.select(db.poolMatchRows).get()).single;
     expect([m.id, m.tournamentId, m.roundLabel], ['m12', null, null]);
     final g = (await db.select(db.playerGoalRows).get()).single;
     expect([g.kind, g.tournamentId], ['chuanBiGiai', null]);
     expect(await db.select(db.tournamentRows).get(), isEmpty);
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 17);
+    expect(version.read<int>('user_version'), 18);
   });
 
   test(
-    'nâng từ v11 lên v17: trận và mục tiêu ghi được tournament_id',
+    'nâng từ v11 lên v18: trận và mục tiêu ghi được tournament_id',
     () async {
       final executor = NativeDatabase.memory(
         setup: (raw) {
           _createOwnedDrillLogTable(raw);
           _createV12PoolMatchTable(raw);
           _createV13PlayerGoalTable(raw);
+          _createScheduleTableAtV17(raw);
           raw.execute('PRAGMA user_version = 11;');
         },
       );
@@ -646,7 +652,7 @@ void main() {
     },
   );
 
-  test('nâng từ v16 lên v17 thêm bảng nhật ký thông báo, giữ nguyên dữ liệu', () async {
+  test('nâng từ v16 lên v18 thêm notification log và duration lịch', () async {
     final executor = NativeDatabase.memory(
       setup: (raw) {
         raw.execute(
@@ -659,20 +665,28 @@ void main() {
         raw.execute(
           "INSERT INTO coach_chat_turn_rows (user_id, created_at, from_player, message) VALUES ('u1', 1760400000, 1, 'Chào');",
         );
+        _createScheduleTableAtV17(raw);
+        raw.execute(
+          "INSERT INTO schedule_slot_rows "
+          "(id, user_id, day, time, label, cat, updated_at, synced_at, is_deleted) "
+          "VALUES ('s1', 'u1', 2, '19:00', 'Tập cũ', NULL, 1760400000, NULL, 0);",
+        );
         raw.execute('PRAGMA user_version = 16;');
       },
     );
     final db = AppDatabase.forTesting(executor);
     addTearDown(db.close);
-    expect(db.schemaVersion, 17);
+    expect(db.schemaVersion, 18);
     final chat = (await db.select(db.coachChatTurnRows).get()).single;
     expect([chat.userId, chat.message], ['u1', 'Chào']);
     expect(await db.select(db.notificationLogRows).get(), isEmpty);
+    final oldSlot = (await db.select(db.scheduleSlotRows).get()).single;
+    expect([oldSlot.label, oldSlot.durationMin], ['Tập cũ', null]);
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 17);
+    expect(version.read<int>('user_version'), 18);
   });
 
-  test('tạo mới ở v17 ghi và đọc được nhật ký thông báo', () async {
+  test('tạo mới ở v18 ghi và đọc được nhật ký thông báo', () async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
     for (final u in ['u1', 'u2']) {
@@ -728,6 +742,16 @@ void _createPracticeTables(dynamic raw) {
     'CREATE TABLE timer_session_rows (id TEXT NOT NULL PRIMARY KEY, '
     'date INTEGER NOT NULL, duration_sec INTEGER NOT NULL, '
     'cat TEXT NULL, cue_id TEXT NULL);',
+  );
+}
+
+void _createScheduleTableAtV17(dynamic raw) {
+  raw.execute(
+    'CREATE TABLE schedule_slot_rows (id TEXT NOT NULL PRIMARY KEY, '
+    "user_id TEXT NOT NULL DEFAULT '', day INTEGER NOT NULL, "
+    'time TEXT NOT NULL, label TEXT NOT NULL, cat TEXT NULL, '
+    'updated_at INTEGER NULL, synced_at INTEGER NULL, '
+    'is_deleted INTEGER NOT NULL DEFAULT 0);',
   );
 }
 

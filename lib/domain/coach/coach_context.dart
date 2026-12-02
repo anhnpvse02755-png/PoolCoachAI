@@ -100,184 +100,186 @@ final class CoachContext {
 
   /// JSON khoá ổn định: đổi tên khoá là đổi hợp đồng với Giai đoạn B.
   Map<String, Object?> toFacts() => {
-        'skills': {
-          for (final cat in SkillCategory.values)
-            cat.name: {
-              'mastery': skills[cat]?.mastery,
-              'trend': skills[cat]?.trend.name,
-              'sessions': skills[cat]?.sessionCount ?? 0,
-            },
+    'skills': {
+      for (final cat in SkillCategory.values)
+        cat.name: {
+          'mastery': skills[cat]?.mastery,
+          'trend': skills[cat]?.trend.name,
+          'sessions': skills[cat]?.sessionCount ?? 0,
         },
-        'rank': rank?.name,
-        'currentStep': currentStep == null
-            ? null
-            : {
-                'kind': currentStep!.kind.name,
-                'status': currentStep!.status.name,
-                'category': currentStep!.category?.name,
-                'mastery': currentStep!.mastery,
-                'milestoneRank': currentStep!.milestoneRank?.name,
-                'retake': currentStep!.retake,
-              },
-        'coach': {
-          for (final t in CoachTopic.values)
-            t.name: {
-              'total': coachStats[t]?.total ?? 0,
-              'solved': coachStats[t]?.solved ?? 0,
-              'enough': coachStats[t]?.enough ?? false,
-              'recurring': coachStats[t]?.recurring?.name,
-              'recurringCount': coachStats[t]?.recurringCount ?? 0,
-            },
+    },
+    'rank': rank?.name,
+    'currentStep': currentStep == null
+        ? null
+        : {
+            'kind': currentStep!.kind.name,
+            'status': currentStep!.status.name,
+            'category': currentStep!.category?.name,
+            'mastery': currentStep!.mastery,
+            'milestoneRank': currentStep!.milestoneRank?.name,
+            'retake': currentStep!.retake,
+          },
+    'coach': {
+      for (final t in CoachTopic.values)
+        t.name: {
+          'total': coachStats[t]?.total ?? 0,
+          'solved': coachStats[t]?.solved ?? 0,
+          'enough': coachStats[t]?.enough ?? false,
+          'recurring': coachStats[t]?.recurring?.name,
+          'recurringCount': coachStats[t]?.recurringCount ?? 0,
         },
-        'lastSituation': lastSituation == null
-            ? null
-            : {
-                'key': lastSituation!.key,
-                'topic': lastSituation!.topic.name,
-                'outcome': lastSituation!.outcome.name,
-                'firstFaultGroup': lastSituation!.firstFaultGroup?.name,
-                'answers': lastSituation!.answers,
-              },
-        'skillLevels': {
-          'weak': [for (final cat in weak) cat.name],
-          'strong': [for (final cat in strong) cat.name],
-          'weakBelow': PracticeConstants.weakCutoff,
-          'strongFrom': PracticeConstants.strongCutoff,
-          'minSessions': PracticeConstants.minSessions,
-          'weakSources': {
-            for (final cat in weak)
-              if (weakSources[cat] != null) cat.name: weakSources[cat]!.name,
+    },
+    'lastSituation': lastSituation == null
+        ? null
+        : {
+            'key': lastSituation!.key,
+            'topic': lastSituation!.topic.name,
+            'outcome': lastSituation!.outcome.name,
+            'firstFaultGroup': lastSituation!.firstFaultGroup?.name,
+            'answers': lastSituation!.answers,
           },
-          'buPercent': {
-            for (final e in buPercent.entries) e.key.name: e.value,
+    'skillLevels': {
+      'weak': [for (final cat in weak) cat.name],
+      'strong': [for (final cat in strong) cat.name],
+      'weakBelow': PracticeConstants.weakCutoff,
+      'strongFrom': PracticeConstants.strongCutoff,
+      'minSessions': PracticeConstants.minSessions,
+      'weakSources': {
+        for (final cat in weak)
+          if (weakSources[cat] != null) cat.name: weakSources[cat]!.name,
+      },
+      'buPercent': {for (final e in buPercent.entries) e.key.name: e.value},
+    },
+    'today': today == null
+        ? null
+        : {
+            'category': today!.category.name,
+            'reason': today!.reason.name,
+            'drillId': today!.drillId,
+            'drillName': today!.drillName,
+            'articleTitle': today!.articleTitle,
+            'streak': today!.streak,
+            'practiceMinutesThisWeek': today!.practiceMinutesThisWeek,
+            'scheduledToday': today!.scheduledToday,
+            'scheduledDurationMinutesToday':
+                today!.scheduledDurationMinutesToday,
           },
-        },
-        'today': today == null
-            ? null
-            : {
-                'category': today!.category.name,
-                'reason': today!.reason.name,
-                'drillId': today!.drillId,
-                'drillName': today!.drillName,
-                'articleTitle': today!.articleTitle,
-                'streak': today!.streak,
-                'practiceMinutesThisWeek': today!.practiceMinutesThisWeek,
-                'scheduledToday': today!.scheduledToday,
-              },
-        'matches': {
-          'recent': {
-            'played': matches.played,
-            'won': matches.won,
-            'lost': matches.lost,
-          },
-          'last': matches.last == null
-              ? null
-              : {
-                  'gameType': matches.last!.gameType.name,
-                  'targetRacks': matches.last!.targetRacks,
-                  'racksWon': matches.last!.racksWon,
-                  'racksLost': matches.last!.racksLost,
-                  'won': matches.last!.won,
-                  'shots': {
-                    for (final type in matches.last!.shots.keys)
-                      type.name: {
-                        for (final entry in matches.last!.shots[type]!.entries)
-                          entry.key.name: entry.value,
-                      },
-                  },
-                  'positionOutcomes': {
-                    for (final entry in matches.last!.positionOutcomes.entries)
+    'matches': {
+      'recent': {
+        'played': matches.played,
+        'won': matches.won,
+        'lost': matches.lost,
+      },
+      'last': matches.last == null
+          ? null
+          : {
+              'gameType': matches.last!.gameType.name,
+              'targetRacks': matches.last!.targetRacks,
+              'racksWon': matches.last!.racksWon,
+              'racksLost': matches.last!.racksLost,
+              'won': matches.last!.won,
+              'shots': {
+                for (final type in matches.last!.shots.keys)
+                  type.name: {
+                    for (final entry in matches.last!.shots[type]!.entries)
                       entry.key.name: entry.value,
                   },
-                  'lostRackCauses': _lostRackCausesFacts(matches.last!.analysis),
-                  'break': _breakFacts(matches.last!.analysis.playerBreak),
-                  'position': _positionFacts(matches.last!.analysis),
-                  'fouls': _errorsFacts(matches.last!.analysis),
-                },
-          'analysis': _analysisFacts(matches.analysis),
-        },
-      };
+              },
+              'positionOutcomes': {
+                for (final entry in matches.last!.positionOutcomes.entries)
+                  entry.key.name: entry.value,
+              },
+              'lostRackCauses': _lostRackCausesFacts(matches.last!.analysis),
+              'break': _breakFacts(matches.last!.analysis.playerBreak),
+              'position': _positionFacts(matches.last!.analysis),
+              'fouls': _errorsFacts(matches.last!.analysis),
+            },
+      'analysis': _analysisFacts(matches.analysis),
+    },
+  };
 }
 
 Map<String, int> _lostRackCausesFacts(MatchAnalysis a) => {
-      for (final cause in LostRackCause.values) cause.name: a.lostRackCauses[cause] ?? 0,
-    };
+  for (final cause in LostRackCause.values)
+    cause.name: a.lostRackCauses[cause] ?? 0,
+};
 
 Map<String, Object?> _breakFacts(BreakStats b) => {
-      'shots': b.shots,
-      'made': b.made,
-      'madePercent': percentOf(b.made, b.shots),
-      'dry': b.dry,
-      'fouls': b.fouls,
-      'scratches': b.scratches,
-      'racksBroken': b.racksBroken,
-      'breakAndRuns': b.breakAndRuns,
-    };
+  'shots': b.shots,
+  'made': b.made,
+  'madePercent': percentOf(b.made, b.shots),
+  'dry': b.dry,
+  'fouls': b.fouls,
+  'scratches': b.scratches,
+  'racksBroken': b.racksBroken,
+  'breakAndRuns': b.breakAndRuns,
+};
 
 Map<String, Object?> _positionFacts(MatchAnalysis a) => {
-      'assessed': a.assessedPositions,
-      'failed': a.failedPositions,
-      'failedPercent': percentOf(a.failedPositions, a.assessedPositions),
-      'nextAfterFailed': a.nextAfterFailedPosition,
-      'missAfterFailed': a.missAfterFailedPosition,
-      'nextAfterGood': a.nextAfterGoodPosition,
-      'missAfterGood': a.missAfterGoodPosition,
-    };
+  'assessed': a.assessedPositions,
+  'failed': a.failedPositions,
+  'failedPercent': percentOf(a.failedPositions, a.assessedPositions),
+  'nextAfterFailed': a.nextAfterFailedPosition,
+  'missAfterFailed': a.missAfterFailedPosition,
+  'nextAfterGood': a.nextAfterGoodPosition,
+  'missAfterGood': a.missAfterGoodPosition,
+};
 
 Map<String, Object?> _errorsFacts(MatchAnalysis a) => {
-      'shots': a.playerShots,
-      'fouls': a.fouls,
-      'scratches': a.scratches,
-    };
+  'shots': a.playerShots,
+  'fouls': a.fouls,
+  'scratches': a.scratches,
+};
 
 /// Phân tích trận dạng khoá ổn định; mọi phần trăm là số nguyên từ
 /// [percentOf], `null` khi không có mẫu. Nhóm yếu do app quyết định (xem
 /// `weakRule`), LLM không tự kết luận.
 Map<String, Object?> _analysisFacts(MatchAnalysis a) => {
-      'matches': a.matches,
-      'racksWon': a.racksWon,
-      'racksLost': a.racksLost,
-      'racksWithShots': a.racksWithShots,
-      'fullRacks': a.fullRacks,
-      'runOuts': a.runOuts,
-      'break': _breakFacts(a.playerBreak),
-      'offense': {
-        'shots': a.normalShots,
-        'missed': a.missedNormal,
-        'missPercent': percentOf(a.missedNormal, a.normalShots),
+  'matches': a.matches,
+  'racksWon': a.racksWon,
+  'racksLost': a.racksLost,
+  'racksWithShots': a.racksWithShots,
+  'fullRacks': a.fullRacks,
+  'runOuts': a.runOuts,
+  'break': _breakFacts(a.playerBreak),
+  'offense': {
+    'shots': a.normalShots,
+    'missed': a.missedNormal,
+    'missPercent': percentOf(a.missedNormal, a.normalShots),
+  },
+  'position': _positionFacts(a),
+  'safety': {
+    'shots': a.safeties,
+    'assessed': a.assessedSafeties,
+    'successful': a.successfulSafeties,
+    'successPercent': percentOf(a.successfulSafeties, a.assessedSafeties),
+    'turnovers': a.safetyTurnovers,
+    'proactiveTurnovers': a.proactiveTurnovers,
+  },
+  'errors': _errorsFacts(a),
+  'lostRackCauses': _lostRackCausesFacts(a),
+  'weak': [
+    for (final s in a.weaknesses)
+      {
+        'category': s.category.name,
+        'failures': s.failures,
+        'attempts': s.attempts,
+        'matches': s.matches,
+        'failPercent': percentOf(s.failures, s.attempts),
       },
-      'position': _positionFacts(a),
-      'safety': {
-        'shots': a.safeties,
-        'assessed': a.assessedSafeties,
-        'successful': a.successfulSafeties,
-        'successPercent': percentOf(a.successfulSafeties, a.assessedSafeties),
-        'turnovers': a.safetyTurnovers,
-        'proactiveTurnovers': a.proactiveTurnovers,
-      },
-      'errors': _errorsFacts(a),
-      'lostRackCauses': _lostRackCausesFacts(a),
-      'weak': [
-        for (final s in a.weaknesses)
-          {
-            'category': s.category.name,
-            'failures': s.failures,
-            'attempts': s.attempts,
-            'matches': s.matches,
-            'failPercent': percentOf(s.failures, s.attempts),
-          },
-      ],
-      'weakRule': {
-        'minMatches': MatchAnalysisConstants.minMatches,
-        'minAttempts': MatchAnalysisConstants.minAttempts,
-        'failPercentFrom': {
-          for (final e in MatchAnalysisConstants.failPercentFrom.entries) e.key.name: e.value,
-        },
-      },
-      // Nhóm đủ mẫu: `weak` rỗng mà `sampled` có nhóm nghĩa là không nhóm nào
-      // yếu; `sampled` rỗng mới là chưa đủ dữ liệu.
-      'sampled': [for (final c in sampledGroups(a)) c.name],
-    };
+  ],
+  'weakRule': {
+    'minMatches': MatchAnalysisConstants.minMatches,
+    'minAttempts': MatchAnalysisConstants.minAttempts,
+    'failPercentFrom': {
+      for (final e in MatchAnalysisConstants.failPercentFrom.entries)
+        e.key.name: e.value,
+    },
+  },
+  // Nhóm đủ mẫu: `weak` rỗng mà `sampled` có nhóm nghĩa là không nhóm nào
+  // yếu; `sampled` rỗng mới là chưa đủ dữ liệu.
+  'sampled': [for (final c in sampledGroups(a)) c.name],
+};
 
 /// Ngữ cảnh cho Coach Chat, hàm thuần trên dữ liệu đã có.
 CoachContext buildCoachContext({
@@ -302,7 +304,9 @@ CoachContext buildCoachContext({
             key: last.situationKey,
             topic: last.topic,
             outcome: last.outcome,
-            firstFaultGroup: last.firstFault == null ? null : faultGroupOf(last.firstFault!),
+            firstFaultGroup: last.firstFault == null
+                ? null
+                : faultGroupOf(last.firstFault!),
             answers: last.answers.length,
           ),
     weak: pi.weak,
@@ -351,7 +355,11 @@ final class CoachChatUnavailable implements Exception {
 /// Giao diện của Coach Chat. Giai đoạn B: [RemoteCoachChat] trong
 /// `lib/data/remote/coach_chat_client.dart`.
 abstract interface class CoachChatBackend {
-  Future<CoachChatAnswer> reply(CoachContext context, List<CoachChatTurn> history, String question);
+  Future<CoachChatAnswer> reply(
+    CoachContext context,
+    List<CoachChatTurn> history,
+    String question,
+  );
 
   /// Số lượt hỏi còn lại hôm nay, không phải lúc gửi câu hỏi (ví dụ để hiện
   /// ngay khi mở màn Coach Chat).
@@ -361,7 +369,13 @@ abstract interface class CoachChatBackend {
 /// Một lượt chat đã lưu trên máy — [id] là khoá Drift, dùng để sắp thứ tự
 /// ổn định khi hai lượt cùng thời điểm (câu hỏi và câu trả lời ghi cùng
 /// lúc).
-typedef CoachChatEntry = ({int id, DateTime at, bool fromPlayer, String text, bool insufficient});
+typedef CoachChatEntry = ({
+  int id,
+  DateTime at,
+  bool fromPlayer,
+  String text,
+  bool insufficient,
+});
 
 /// [coachChatHistoryTurns] lượt cuối, cũ trước; lượt bị chặn gửi
 /// [insufficientText] thay cho message rỗng (R19) — đúng câu người chơi đã
@@ -369,7 +383,10 @@ typedef CoachChatEntry = ({int id, DateTime at, bool fromPlayer, String text, bo
 /// (UTF-16 code unit, khớp luật kiểm phía máy chủ): một câu trả lời dài của
 /// Claude không được làm hỏng việc gửi mọi câu hỏi sau (ruling controller,
 /// Task 9).
-List<CoachChatTurn> coachChatHistory(List<CoachChatEntry> entries, {required String insufficientText}) {
+List<CoachChatTurn> coachChatHistory(
+  List<CoachChatEntry> entries, {
+  required String insufficientText,
+}) {
   final recent = entries.length <= coachChatHistoryTurns
       ? entries
       : entries.sublist(entries.length - coachChatHistoryTurns);
@@ -390,6 +407,8 @@ List<CoachChatTurn> coachChatHistory(List<CoachChatEntry> entries, {required Str
 String _clipTurnText(String text) {
   if (text.length <= coachChatMaxTurnChars) return text;
   final lastUnit = text.codeUnitAt(coachChatMaxTurnChars - 1);
-  final cutAt = lastUnit >= 0xD800 && lastUnit <= 0xDBFF ? coachChatMaxTurnChars - 1 : coachChatMaxTurnChars;
+  final cutAt = lastUnit >= 0xD800 && lastUnit <= 0xDBFF
+      ? coachChatMaxTurnChars - 1
+      : coachChatMaxTurnChars;
   return text.substring(0, cutAt);
 }

@@ -55,6 +55,9 @@ class NotificationService {
   bool _started = false;
   bool _disposed = false;
   String? _userId;
+  String? _pushLeaseUserId;
+  Set<NotificationKind> _pushKinds = const {};
+  DateTime? _pushLeaseUntil;
 
   /// Null: cài đặt chưa nạp xong, chưa được báo gì (tránh báo loại đã tắt).
   NotificationPrefs? _prefs;
@@ -177,6 +180,17 @@ class NotificationService {
     if (_started && !_disposed) checkNow();
   }
 
+  void setPushLease({
+    required String userId,
+    required Set<NotificationKind> kinds,
+    required DateTime until,
+  }) {
+    _pushLeaseUserId = userId;
+    _pushKinds = kinds;
+    _pushLeaseUntil = until;
+    if (_started && !_disposed) checkNow();
+  }
+
   @visibleForTesting
   NotificationPrefs? get prefs => _prefs;
 
@@ -273,8 +287,19 @@ class NotificationService {
       now: now,
       limit: keep ? 1 << 20 : cap,
     );
-    if (!keep) return plan;
-    return withLoggedRecommendations(plan, log, now: now, limit: cap);
+    final merged = !keep
+        ? plan
+        : withLoggedRecommendations(plan, log, now: now, limit: cap);
+    final leaseUntil = _pushLeaseUntil;
+    if (_pushLeaseUserId != _userId ||
+        leaseUntil == null ||
+        !now.isBefore(leaseUntil)) {
+      return merged;
+    }
+    return [
+      for (final item in merged)
+        if (!_pushKinds.contains(item.kind)) item,
+    ];
   }
 
   /// Android/iOS: đưa lịch của hệ điều hành và nhật ký về đúng kế hoạch.
@@ -284,80 +309,82 @@ class NotificationService {
   void _syncSchedule(NotificationScheduler scheduler) {
     if (_syncQueued) return;
     _syncQueued = true;
-    _syncChain = _syncChain.then((_) async {
-      _syncQueued = false;
-      // Đọc lại quyền mỗi lần: người dùng có thể tắt nó trong Cài đặt bất cứ
-      // lúc nào, và nhật ký không được giữ mục tương lai khi không có quyền.
-      try {
-        await _platform.loadPermission();
-      } on Object {
-        // Đọc lỗi thì giữ quyền đã biết.
-      }
-      if (_disposed) return;
-      final userId = _userId;
-      // Đủ dữ liệu của đúng người này để lập kế hoạch. Kiểm lại sau mỗi lần
-      // chờ: trong lúc đó tài khoản có thể đổi đi rồi đổi lại (các luồng
-      // của người đó phát lại từ đầu) hay cài đặt về "chưa nạp", và một kế
-      // hoạch lập từ dữ liệu trống sẽ huỷ mọi thông báo đang chờ.
-      bool ready() =>
-          !_disposed &&
-          _userId == userId &&
-          _prefs != null &&
-          _awaitingFirst == 0;
-      if (userId == null) {
-        await scheduler.cancelAll();
-      } else if (ready()) {
-        final now = _now().toLocal();
-        final log = NotificationLogRepository(_db, userId: userId);
-        if (_platform.permission == 'granted') {
-          // Kế hoạch đọc lại chính nhật ký nó ghi (gợi ý giữ lại, mốc đã
-          // thấy), nên phải đọc bản hiện tại trong DB. Bản của luồng theo dõi
-          // có thể chậm một lần ghi: lập từ nó thì lần này thêm lại cái lần
-          // trước vừa xoá, luồng phát bản cũ, lần sau xoá lại… không dừng.
-          final current = await log.all();
-          if (!ready()) return;
-          final outdatedGeneration = _outdatedGeneration;
-          final replaceAll = await _scheduleOutdated;
-          if (!ready()) return;
-          final plan = _plan(now, current: current);
-          // Quá giờ mà hệ điều hành còn chờ (giao muộn) thì để yên trong
-          // ngày; cái nào bị huỷ khi chưa hiện thì xoá dòng của nó.
-          final gone = <int>{};
+    _syncChain = _syncChain
+        .then((_) async {
+          _syncQueued = false;
+          // Đọc lại quyền mỗi lần: người dùng có thể tắt nó trong Cài đặt bất cứ
+          // lúc nào, và nhật ký không được giữ mục tương lai khi không có quyền.
           try {
-            await reconcileNotifications(
-              scheduler,
-              plan,
-              userId: userId,
-              keep: dueEarlierToday(current, now),
-              replaceAll: replaceAll,
-              gone: gone,
-            );
+            await _platform.loadPermission();
           } on Object {
-            // Hệ điều hành ném giữa chừng: cái đã huỷ không còn dòng nào; kế
-            // hoạch chưa đặt xong thì chưa ghi (lần đồng bộ sau làm tiếp).
-            await log.forgetUnsent(gone);
-            rethrow;
+            // Đọc lỗi thì giữ quyền đã biết.
           }
-          await log.syncPlanned(plan, now: now, cancelled: gone);
-          if (replaceAll) await _markScheduleCurrent(outdatedGeneration);
-        } else {
-          // Không có quyền thì không đặt gì: huỷ cái còn chờ (kể cả cái quá
-          // giờ chưa giao, giờ sẽ không bao giờ hiện) và nhật ký không giữ
-          // mục tương lai hay dòng của cái vừa huỷ.
-          final gone = <int>{};
-          try {
-            await reconcileNotifications(
-              scheduler,
-              const [],
-              userId: userId,
-              gone: gone,
-            );
-          } finally {
-            await log.syncPlanned(const [], now: now, cancelled: gone);
+          if (_disposed) return;
+          final userId = _userId;
+          // Đủ dữ liệu của đúng người này để lập kế hoạch. Kiểm lại sau mỗi lần
+          // chờ: trong lúc đó tài khoản có thể đổi đi rồi đổi lại (các luồng
+          // của người đó phát lại từ đầu) hay cài đặt về "chưa nạp", và một kế
+          // hoạch lập từ dữ liệu trống sẽ huỷ mọi thông báo đang chờ.
+          bool ready() =>
+              !_disposed &&
+              _userId == userId &&
+              _prefs != null &&
+              _awaitingFirst == 0;
+          if (userId == null) {
+            await scheduler.cancelAll();
+          } else if (ready()) {
+            final now = _now().toLocal();
+            final log = NotificationLogRepository(_db, userId: userId);
+            if (_platform.permission == 'granted') {
+              // Kế hoạch đọc lại chính nhật ký nó ghi (gợi ý giữ lại, mốc đã
+              // thấy), nên phải đọc bản hiện tại trong DB. Bản của luồng theo dõi
+              // có thể chậm một lần ghi: lập từ nó thì lần này thêm lại cái lần
+              // trước vừa xoá, luồng phát bản cũ, lần sau xoá lại… không dừng.
+              final current = await log.all();
+              if (!ready()) return;
+              final outdatedGeneration = _outdatedGeneration;
+              final replaceAll = await _scheduleOutdated;
+              if (!ready()) return;
+              final plan = _plan(now, current: current);
+              // Quá giờ mà hệ điều hành còn chờ (giao muộn) thì để yên trong
+              // ngày; cái nào bị huỷ khi chưa hiện thì xoá dòng của nó.
+              final gone = <int>{};
+              try {
+                await reconcileNotifications(
+                  scheduler,
+                  plan,
+                  userId: userId,
+                  keep: dueEarlierToday(current, now),
+                  replaceAll: replaceAll,
+                  gone: gone,
+                );
+              } on Object {
+                // Hệ điều hành ném giữa chừng: cái đã huỷ không còn dòng nào; kế
+                // hoạch chưa đặt xong thì chưa ghi (lần đồng bộ sau làm tiếp).
+                await log.forgetUnsent(gone);
+                rethrow;
+              }
+              await log.syncPlanned(plan, now: now, cancelled: gone);
+              if (replaceAll) await _markScheduleCurrent(outdatedGeneration);
+            } else {
+              // Không có quyền thì không đặt gì: huỷ cái còn chờ (kể cả cái quá
+              // giờ chưa giao, giờ sẽ không bao giờ hiện) và nhật ký không giữ
+              // mục tương lai hay dòng của cái vừa huỷ.
+              final gone = <int>{};
+              try {
+                await reconcileNotifications(
+                  scheduler,
+                  const [],
+                  userId: userId,
+                  gone: gone,
+                );
+              } finally {
+                await log.syncPlanned(const [], now: now, cancelled: gone);
+              }
+            }
           }
-        }
-      }
-    }).catchError((Object _) {});
+        })
+        .catchError((Object _) {});
   }
 
   /// Android/iOS: người dùng vừa rời [userId] (đăng xuất, tự đăng xuất, đổi
@@ -366,14 +393,16 @@ class NotificationService {
   /// mục đã quá giờ mà hệ điều hành còn chờ (chưa hiện), kẻo hộp "Đã gửi"
   /// liệt kê cái chưa từng được gửi.
   void _forgetFuture(String userId, NotificationScheduler scheduler) {
-    _syncChain = _syncChain.then((_) async {
-      if (_disposed) return;
-      final pending = await scheduler.pendingIds();
-      await NotificationLogRepository(
-        _db,
-        userId: userId,
-      ).syncPlanned(const [], now: _now().toLocal(), cancelled: pending);
-    }).catchError((Object _) {});
+    _syncChain = _syncChain
+        .then((_) async {
+          if (_disposed) return;
+          final pending = await scheduler.pendingIds();
+          await NotificationLogRepository(
+            _db,
+            userId: userId,
+          ).syncPlanned(const [], now: _now().toLocal(), cancelled: pending);
+        })
+        .catchError((Object _) {});
   }
 
   /// App vừa quay lại từ nền: quyền có thể đã đổi trong Cài đặt, và giờ có

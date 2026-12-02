@@ -97,7 +97,7 @@ void main() {
       final articles = await DriftKnowledgeRepository(db).watchAll().first;
 
       expect(drills.length, 19);
-      expect(articles.length, 6);
+      expect(articles.length, 11);
       expect(drills.every((d) => d.steps.isNotEmpty), isTrue);
     });
 

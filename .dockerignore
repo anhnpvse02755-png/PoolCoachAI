@@ -1,0 +1,11 @@
+.git
+.dart_tool
+build
+!build/notify_plan_linux
+!build/notify_plan_linux/bundle
+!build/notify_plan_linux/bundle/bin
+!build/notify_plan_linux/bundle/bin/notify_plan
+coverage
+node_modules
+**/node_modules
+**/.env*

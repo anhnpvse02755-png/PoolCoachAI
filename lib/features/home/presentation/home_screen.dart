@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:poolcoachai/core/providers/notification_providers.dart';
 import 'package:poolcoachai/core/providers/recommendation_provider.dart';
 import 'package:poolcoachai/domain/recommendation.dart';
+import 'package:poolcoachai/domain/schedule_slot.dart';
 import 'package:poolcoachai/domain/skill_category.dart';
 import 'package:poolcoachai/core/router/routes.dart';
 import 'package:poolcoachai/core/strings/vi.dart';
@@ -120,9 +121,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         dense: true,
                         leading: Text(slot.time),
                         title: Text(slot.label),
-                        subtitle: slot.cat == null
-                            ? null
-                            : Text(Vi.skill(slot.cat!)),
+                        subtitle: _scheduleDetails(slot),
                       ),
                     ),
                 ],
@@ -157,6 +156,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
+                  if (rec.todaySchedule.any(
+                    (slot) => slot.durationMinutes != null,
+                  )) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      Vi.homeScheduledMinutes(
+                        rec.todaySchedule.fold(
+                          0,
+                          (minutes, slot) =>
+                              minutes + (slot.durationMinutes ?? 0),
+                        ),
+                      ),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -239,5 +253,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
       ),
     );
+  }
+
+  Widget? _scheduleDetails(ScheduleSlot slot) {
+    final details = [
+      if (slot.cat != null) Vi.skill(slot.cat!),
+      if (slot.durationMinutes != null)
+        Vi.timerTargetMinutes(slot.durationMinutes!),
+    ];
+    return details.isEmpty ? null : Text(details.join(' · '));
   }
 }

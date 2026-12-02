@@ -59,6 +59,8 @@ Future<void> discardUnsyncableLogs(AppDatabase db, String userId) async {
 /// (shared_preferences), nên được quên riêng. Bắt buộc như
 /// [forgetChatInFlight], để nơi gọi nào cũng xoá nó.
 ///
+/// [unregisterPush] huỷ thiết bị nhận thông báo trước khi access token bị xoá.
+///
 /// Tự động đăng xuất không bao giờ đi qua đây — nó giữ nguyên mọi thứ.
 Future<void> signOutAndForget({
   required AppDatabase db,
@@ -66,8 +68,10 @@ Future<void> signOutAndForget({
   required String userId,
   required void Function(String userId) forgetChatInFlight,
   required RecommendationSeenStore recommendationSeen,
+  Future<void> Function(String userId)? unregisterPush,
 }) async {
   forgetChatInFlight(userId);
+  await unregisterPush?.call(userId);
   await auth.signOut();
   await (db.delete(
     db.drillLogRows,

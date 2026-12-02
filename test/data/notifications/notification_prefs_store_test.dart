@@ -35,4 +35,17 @@ void main() {
     expect(await store.load('u2'), const NotificationPrefs(maintenance: false));
     expect(await store.load('u3'), const NotificationPrefs());
   });
+
+  test('stores the preference update time for cross-device conflict resolution', () async {
+    final store = SharedPreferencesNotificationPrefsStore();
+    final updatedAt = DateTime.utc(2026, 12, 1, 10);
+    await store.save(
+      'u1',
+      const NotificationPrefs(schedule: false),
+      updatedAt: updatedAt,
+    );
+
+    expect(await store.loadUpdatedAt('u1'), updatedAt);
+    expect(await store.loadUpdatedAt('u2'), isNull);
+  });
 }

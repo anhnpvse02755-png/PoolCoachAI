@@ -9,6 +9,8 @@ set -euo pipefail
 
 FLUTTER="${FLUTTER:-flutter}"
 DART="${DART:-dart}"
+NOTIFY_URL="${NOTIFY_URL:-https://poolcoachai-notify.kjdybl.easypanel.host}"
+VAPID_PUBLIC_KEY="${VAPID_PUBLIC_KEY:-}"
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
 
@@ -22,7 +24,9 @@ src="$(git rev-parse --short HEAD)"
 "$FLUTTER" pub get
 "$DART" run build_runner build --delete-conflicting-outputs
 
-"$FLUTTER" build web --release
+"$FLUTTER" build web --release \
+  --dart-define="NOTIFY_URL=$NOTIFY_URL" \
+  --dart-define="VAPID_PUBLIC_KEY=$VAPID_PUBLIC_KEY"
 
 for f in sqlite3.wasm drift_worker.js; do
   [ -f "build/web/$f" ] || { echo "build/web/$f thiếu — DB sẽ vỡ trên web." >&2; exit 1; }

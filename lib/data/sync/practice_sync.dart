@@ -94,33 +94,25 @@ class PracticeSyncService {
       'match',
       (_db.select(_db.poolMatchRows)..where((row) => row.syncedAt.isNull()))
           .watch()
-          .map(
-            (rows) => {for (final r in rows) r.id: _matchRevision(r)},
-          ),
+          .map((rows) => {for (final r in rows) r.id: _matchRevision(r)}),
     );
     _watch(
       'timer',
       (_db.select(_db.timerSessionRows)..where((row) => row.syncedAt.isNull()))
           .watch()
-          .map(
-            (rows) => {for (final r in rows) r.id: '${r.userId}:'},
-          ),
+          .map((rows) => {for (final r in rows) r.id: '${r.userId}:'}),
     );
     _watch(
       'slot',
       (_db.select(_db.scheduleSlotRows)..where((row) => row.syncedAt.isNull()))
           .watch()
-          .map(
-            (rows) => {for (final r in rows) r.id: _slotRevision(r)},
-          ),
+          .map((rows) => {for (final r in rows) r.id: _slotRevision(r)}),
     );
     _watch(
       'tournament',
       (_db.select(_db.tournamentRows)..where((row) => row.syncedAt.isNull()))
           .watch()
-          .map(
-            (rows) => {for (final r in rows) r.id: _tournamentRevision(r)},
-          ),
+          .map((rows) => {for (final r in rows) r.id: _tournamentRevision(r)}),
     );
     _timer = Timer.periodic(_retryEvery, (_) {
       if (_hasActionablePending()) unawaited(syncNow());
@@ -202,8 +194,14 @@ class PracticeSyncService {
   // ─── Trận đấu ───────────────────────────────────────────────────────────
 
   Future<void> _syncMatches(String userId) async {
-    final remoteItems = await _fetch(_matchesPath, poolMatchRemoteFields, userId);
-    final remoteById = {for (final item in remoteItems) remoteString(item, 'id'): item};
+    final remoteItems = await _fetch(
+      _matchesPath,
+      poolMatchRemoteFields,
+      userId,
+    );
+    final remoteById = {
+      for (final item in remoteItems) remoteString(item, 'id'): item,
+    };
     final pending =
         await (_db.select(_db.poolMatchRows)
               ..where((r) => r.userId.equals(userId) & r.syncedAt.isNull())
@@ -273,7 +271,11 @@ class PracticeSyncService {
     for (final item in remoteItems) {
       _checkAlive();
       _checkUser(userId);
-      final remote = _matchFromRemote(item, userId: userId, syncedAt: receivedAt);
+      final remote = _matchFromRemote(
+        item,
+        userId: userId,
+        syncedAt: receivedAt,
+      );
       final remoteUpdatedAt = remoteInstant(item, 'updated_at');
       await _db.transaction(() async {
         final local = await (_db.select(
@@ -322,11 +324,16 @@ class PracticeSyncService {
   // ─── Buổi tập tự do (chỉ thêm) ──────────────────────────────────────────
 
   Future<void> _syncTimerSessions(String userId) async {
-    final remoteItems = await _fetch(_timersPath, timerSessionRemoteFields, userId);
-    final pending = await (_db.select(_db.timerSessionRows)
-          ..where((r) => r.userId.equals(userId) & r.syncedAt.isNull())
-          ..orderBy([(r) => OrderingTerm.asc(r.date)]))
-        .get();
+    final remoteItems = await _fetch(
+      _timersPath,
+      timerSessionRemoteFields,
+      userId,
+    );
+    final pending =
+        await (_db.select(_db.timerSessionRows)
+              ..where((r) => r.userId.equals(userId) & r.syncedAt.isNull())
+              ..orderBy([(r) => OrderingTerm.asc(r.date)]))
+            .get();
 
     for (final row in pending) {
       _checkAlive();
@@ -381,17 +388,19 @@ class PracticeSyncService {
           }
           return; // Chỉ thêm: bản trên máy luôn giữ nguyên.
         }
-        await _db.into(_db.timerSessionRows).insert(
-          TimerSessionRowsCompanion.insert(
-            id: id,
-            userId: Value(userId),
-            date: date,
-            durationSec: duration,
-            cat: Value(joinedCat),
-            cueId: Value(cueId),
-            syncedAt: Value(receivedAt),
-          ),
-        );
+        await _db
+            .into(_db.timerSessionRows)
+            .insert(
+              TimerSessionRowsCompanion.insert(
+                id: id,
+                userId: Value(userId),
+                date: date,
+                durationSec: duration,
+                cat: Value(joinedCat),
+                cueId: Value(cueId),
+                syncedAt: Value(receivedAt),
+              ),
+            );
       });
     }
   }
@@ -399,12 +408,19 @@ class PracticeSyncService {
   // ─── Lịch tập tuần ──────────────────────────────────────────────────────
 
   Future<void> _syncSlots(String userId) async {
-    final remoteItems = await _fetch(_slotsPath, scheduleSlotRemoteFields, userId);
-    final remoteById = {for (final item in remoteItems) remoteString(item, 'id'): item};
-    final pending = await (_db.select(_db.scheduleSlotRows)
-          ..where((r) => r.userId.equals(userId) & r.syncedAt.isNull())
-          ..orderBy([(r) => OrderingTerm.asc(r.updatedAt)]))
-        .get();
+    final remoteItems = await _fetch(
+      _slotsPath,
+      scheduleSlotRemoteFields,
+      userId,
+    );
+    final remoteById = {
+      for (final item in remoteItems) remoteString(item, 'id'): item,
+    };
+    final pending =
+        await (_db.select(_db.scheduleSlotRows)
+              ..where((r) => r.userId.equals(userId) & r.syncedAt.isNull())
+              ..orderBy([(r) => OrderingTerm.asc(r.updatedAt)]))
+            .get();
 
     for (final row in pending) {
       _checkAlive();
@@ -428,6 +444,7 @@ class PracticeSyncService {
           'day': row.day,
           'time': row.time,
           'label': row.label,
+          'duration_min': row.durationMin,
           'cat': splitCategoryName(row.cat).legacy,
           'cat_ext': splitCategoryName(row.cat).ext,
           // Dấu thời gian của cat_ext: bằng updated_at khi bản mới ghi. Bản cũ
@@ -473,6 +490,7 @@ class PracticeSyncService {
       final day = decoded.slot.day;
       final time = decoded.slot.time;
       final label = decoded.slot.label;
+      final durationMin = decoded.slot.durationMinutes;
       final deleted = decoded.isDeleted;
       final remoteUpdatedAt = decoded.updatedAtUtc;
       final joinedCat = decoded.slot.cat?.name;
@@ -489,19 +507,22 @@ class PracticeSyncService {
             local!.updatedAt!.isAfter(remoteUpdatedAt)) {
           return;
         }
-        await _db.into(_db.scheduleSlotRows).insertOnConflictUpdate(
-          ScheduleSlotRowsCompanion(
-            id: Value(id),
-            userId: Value(userId),
-            day: Value(day),
-            time: Value(time),
-            label: Value(label),
-            cat: Value(joinedCat),
-            updatedAt: Value(remoteUpdatedAt),
-            syncedAt: Value(receivedAt),
-            isDeleted: Value(deleted),
-          ),
-        );
+        await _db
+            .into(_db.scheduleSlotRows)
+            .insertOnConflictUpdate(
+              ScheduleSlotRowsCompanion(
+                id: Value(id),
+                userId: Value(userId),
+                day: Value(day),
+                time: Value(time),
+                label: Value(label),
+                durationMin: Value(durationMin),
+                cat: Value(joinedCat),
+                updatedAt: Value(remoteUpdatedAt),
+                syncedAt: Value(receivedAt),
+                isDeleted: Value(deleted),
+              ),
+            );
       });
     }
   }
@@ -516,11 +537,14 @@ class PracticeSyncService {
       tournamentRemoteFields,
       userId,
     );
-    final remoteById = {for (final item in remoteItems) remoteString(item, 'id'): item};
-    final pending = await (_db.select(_db.tournamentRows)
-          ..where((r) => r.userId.equals(userId) & r.syncedAt.isNull())
-          ..orderBy([(r) => OrderingTerm.asc(r.updatedAt)]))
-        .get();
+    final remoteById = {
+      for (final item in remoteItems) remoteString(item, 'id'): item,
+    };
+    final pending =
+        await (_db.select(_db.tournamentRows)
+              ..where((r) => r.userId.equals(userId) & r.syncedAt.isNull())
+              ..orderBy([(r) => OrderingTerm.asc(r.updatedAt)]))
+            .get();
 
     for (final row in pending) {
       _checkAlive();
@@ -551,7 +575,8 @@ class PracticeSyncService {
             current.isDeleted != row.isDeleted) {
           return;
         }
-        await (_db.update(_db.tournamentRows)..where((r) => r.id.equals(row.id)))
+        await (_db.update(_db.tournamentRows)
+              ..where((r) => r.id.equals(row.id)))
             .write(TournamentRowsCompanion(syncedAt: Value(_now())));
       });
     }
@@ -589,9 +614,11 @@ class PracticeSyncService {
     String userId,
   ) async {
     final token = await _tokenFor(userId);
-    final result =
-        await _api.get(path, token: token, query: {'limit': '-1', 'fields': fields})
-            as List<Object?>;
+    final result = await _api.get(
+      path,
+      token: token,
+      query: {'limit': '-1', 'fields': fields},
+    ) as List<Object?>;
     _checkAlive();
     _checkUser(userId);
     return result
@@ -662,7 +689,7 @@ class PracticeSyncService {
 
   String _slotRevision(ScheduleSlotRow row) =>
       '${row.userId}:${row.updatedAt?.toIso8601String() ?? "unversioned"}:'
-      '${row.isDeleted}';
+      '${row.isDeleted}:${row.durationMin}';
 
   String _tournamentRevision(TournamentRow r) =>
       '${r.userId}:${r.updatedAt.toIso8601String()}:${r.isDeleted}';

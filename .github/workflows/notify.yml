@@ -1,0 +1,95 @@
+name: notification service / test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'server/notify/**'
+      - 'lib/server/**'
+      - 'lib/domain/notifications/**'
+      - 'lib/data/seed/**'
+      - 'lib/data/remote/codecs/**'
+      - 'deploy/directus/bootstrap.mjs'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/notify.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'server/notify/**'
+      - 'lib/server/**'
+      - 'lib/domain/notifications/**'
+      - 'lib/data/seed/**'
+      - 'lib/data/remote/codecs/**'
+      - 'deploy/directus/bootstrap.mjs'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/notify.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: server/notify/package-lock.json
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart build cli -t bin/notify_plan.dart -o build/notify_plan_linux --target-os linux --target-arch x64
+      - run: npm ci
+        working-directory: server/notify
+      - run: npm test
+        working-directory: server/notify
+        env:
+          NOTIFY_PLAN_BIN: ${{ github.workspace }}/build/notify_plan_linux/bundle/bin/notify_plan
+      - run: docker build -f server/notify/Dockerfile -t poolcoachai-notify:test .
+      - name: Smoke test container
+        run: |
+          docker run --detach --name notify-smoke \
+            --publish 127.0.0.1:8080:8080 \
+            --env DIRECTUS_URL=https://directus.invalid \
+            --env PUSH_SERVICE_TOKEN=test-token \
+            --env PUSH_ENABLED=false \
+            --env PUBLIC_URL=https://notify.example \
+            --env ALLOWED_ORIGINS=https://app.example \
+            poolcoachai-notify:test
+          trap 'docker logs notify-smoke; docker rm --force notify-smoke' EXIT
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:8080/healthz; then
+              exit 0
+            fi
+            sleep 1
+          done
+          exit 1
+      - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Docker Buildx
+        if: github.event_name != 'pull_request'
+        uses: docker/setup-buildx-action@v3
+      - name: Publish image to GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: server/notify/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/anhnpvse02755-png/poolcoachai-notify:latest
+            ghcr.io/anhnpvse02755-png/poolcoachai-notify:${{ github.sha }}

@@ -58,11 +58,14 @@ scheduleSlotFromRemote(Map<String, Object?> item) {
   final day = item['day'];
   final time = remoteString(item, 'time');
   final label = remoteString(item, 'label');
+  final duration = item['duration_min'];
   final cat = remoteNullableString(item, 'cat');
   final deleted = item['is_deleted'];
   if (day is! int ||
       day < 0 ||
       day > 6 ||
+      (duration != null &&
+          (duration is! int || !scheduleDurationOptions.contains(duration))) ||
       !RegExp(r'^(?:[01]\d|2[0-3]):[0-5]\d$').hasMatch(time) ||
       label.trim().isEmpty ||
       deleted is! bool ||
@@ -77,10 +80,7 @@ scheduleSlotFromRemote(Map<String, Object?> item) {
   final extTrusted =
       extAt is String &&
       DateTime.parse(extAt).toUtc().isAtSameMomentAs(remoteUpdatedAt);
-  final joinedCat = joinCategoryName(
-    cat,
-    extTrusted ? item['cat_ext'] : null,
-  );
+  final joinedCat = joinCategoryName(cat, extTrusted ? item['cat_ext'] : null);
   return (
     slot: ScheduleSlot(
       id: id,
@@ -88,6 +88,7 @@ scheduleSlotFromRemote(Map<String, Object?> item) {
       time: time,
       label: label,
       cat: joinedCat == null ? null : SkillCategory.values.byName(joinedCat),
+      durationMinutes: duration as int?,
     ),
     updatedAtUtc: remoteUpdatedAt,
     isDeleted: deleted,

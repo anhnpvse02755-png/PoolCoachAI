@@ -46,6 +46,7 @@ coverage/
 
 # Node
 server/coach-chat/node_modules/
+server/notify/node_modules/
 
 # Brainstorming companion
 .superpowers/

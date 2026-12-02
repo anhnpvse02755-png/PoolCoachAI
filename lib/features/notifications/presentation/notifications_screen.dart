@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:poolcoachai/core/providers/auth_providers.dart';
 import 'package:poolcoachai/core/providers/notification_providers.dart';
 import 'package:poolcoachai/core/providers/now_provider.dart';
 import 'package:poolcoachai/core/router/notification_tap_listener.dart';
@@ -149,6 +150,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
   Future<void> _enable() async {
     await ref.read(notificationServiceProvider).requestPermission();
+    await ref.read(pushServiceProvider).synchronize();
     if (mounted) setState(() {});
   }
 
@@ -161,46 +163,55 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text(Vi.notificationsTitle)),
-      body: PcReadableWidth(child: ListView(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        children: [
-          _permissionCard(),
-          _sent(),
-          const PcSectionHeader(title: Vi.notificationsSettingsTitle),
-          PcCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                for (final kind in NotificationKind.values)
-                  SwitchListTile(
-                    title: Text(Vi.notificationKind(kind)),
-                    subtitle: Text(Vi.notificationKindHint(kind)),
-                    value: prefs.isEnabled(kind),
-                    onChanged: (enabled) => ref
-                        .read(notificationPrefsProvider.notifier)
-                        .setEnabled(kind, enabled),
-                  ),
-              ],
-            ),
-          ),
-          const PcSectionHeader(title: Vi.notificationsUpcomingTitle),
-          if (upcoming.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(AppSpacing.md),
-              child: Text(
-                Vi.notificationsUpcomingEmpty,
-                style: TextStyle(color: AppColors.textMuted),
+      body: PcReadableWidth(
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          children: [
+            _permissionCard(),
+            _sent(),
+            const PcSectionHeader(title: Vi.notificationsSettingsTitle),
+            PcCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  for (final kind in NotificationKind.values)
+                    SwitchListTile(
+                      title: Text(Vi.notificationKind(kind)),
+                      subtitle: Text(Vi.notificationKindHint(kind)),
+                      value: prefs.isEnabled(kind),
+                      onChanged: (enabled) => ref
+                          .read(notificationPrefsProvider.notifier)
+                          .setEnabled(kind, enabled),
+                    ),
+                ],
               ),
-            )
-          else
-            ..._grouped(upcoming, now),
-        ],
-      )),
+            ),
+            const PcSectionHeader(title: Vi.notificationsUpcomingTitle),
+            if (upcoming.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(AppSpacing.md),
+                child: Text(
+                  Vi.notificationsUpcomingEmpty,
+                  style: TextStyle(color: AppColors.textMuted),
+                ),
+              )
+            else
+              ..._grouped(upcoming, now),
+          ],
+        ),
+      ),
     );
   }
 
   Widget _permissionCard() {
     final service = ref.watch(notificationServiceProvider);
+    final userId = ref.watch(currentUserIdProvider);
+    final lease = ref.watch(pushLeaseStatusProvider);
+    final serverPushActive =
+        userId != null &&
+        lease?.userId == userId &&
+        ref.watch(nowProvider)().isBefore(lease!.until);
+    final runsInBackground = service.schedulesInBackground || serverPushActive;
     if (!service.isSupported) {
       return const PcCard(
         child: ListTile(
@@ -229,12 +240,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 granted
                     ? Vi.notificationsPermissionGranted
                     : Vi.notificationsPermissionDenied(
-                        inBackground: service.schedulesInBackground,
+                        inBackground: runsInBackground,
                       ),
               ),
-              trailing: granted
-                  ? const Icon(Icons.check_circle_outline)
-                  : null,
+              trailing: granted ? const Icon(Icons.check_circle_outline) : null,
             )
           else
             // Nút xuống dưới chữ khi cột chữ hẹp (màn nhỏ, chữ lớn).
@@ -245,12 +254,15 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               actionLabel: Vi.equipmentReminderEnable,
               onAction: _enable,
             ),
-          for (final note in service.schedulesInBackground
-              ? const [
-                  Vi.notificationsBackgroundNote,
-                  Vi.notificationsRecommendationLimit,
-                ]
-              : [Vi.notificationsWebOnlyWhileOpen])
+          for (final note
+              in serverPushActive
+                  ? const [Vi.notificationsServerPushNote]
+                  : service.schedulesInBackground
+                  ? const [
+                      Vi.notificationsBackgroundNote,
+                      Vi.notificationsRecommendationLimit,
+                    ]
+                  : [Vi.notificationsWebOnlyWhileOpen])
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.md,
@@ -276,9 +288,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       final day = DateTime(n.at.year, n.at.month, n.at.day);
       if (day != currentDay) {
         currentDay = day;
-        final offset = DateTime(day.year, day.month, day.day)
-            .difference(today)
-            .inDays;
+        final offset = DateTime(
+          day.year,
+          day.month,
+          day.day,
+        ).difference(today).inDays;
         widgets.add(
           PcSectionHeader(
             title: switch (offset) {

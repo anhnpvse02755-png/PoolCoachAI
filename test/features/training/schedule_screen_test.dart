@@ -60,6 +60,7 @@ void main() {
     expect(slots.single.userId, 'u1');
     expect(slots.single.day, 0);
     expect(slots.single.time, '19:00');
+    expect(slots.single.durationMin, 30);
     expect(find.text('Tập ngắm bi'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.edit_outlined));
@@ -82,6 +83,25 @@ void main() {
     slots = await db.select(db.scheduleSlotRows).get();
     expect(slots.single.isDeleted, isTrue);
     expect(find.text(Vi.scheduleEmpty), findsOneWidget);
+  });
+
+  testWidgets('scheduled duration can be selected and saved', (tester) async {
+    final db = await openSchedule(tester);
+    await tester.tap(find.text(Vi.scheduleAdd));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<int?>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Vi.timerTargetMinutes(45)).last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'Tập thủ');
+    await tester.tap(find.text(Vi.scheduleSave));
+    await tester.pumpAndSettle();
+
+    expect(
+      (await db.select(db.scheduleSlotRows).get()).single.durationMin,
+      45,
+    );
+    expect(find.text(Vi.timerTargetMinutes(45)), findsOneWidget);
   });
 
   testWidgets('điện thoại ngang, bàn phím mở: hộp thoại lịch tập cuộn được, '
