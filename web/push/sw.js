@@ -1,87 +1,93 @@
-'use strict';
+const SW_VERSION = 'poolcoachai-push-v1';
+const SHOWN_CHANNEL = 'pcai-push';
 
-self.addEventListener('install', (event) => {
+self.addEventListener('install', event => {
   event.waitUntil(self.skipWaiting());
 });
 
-self.addEventListener('push', (event) => {
-  let message;
-  try {
-    message = event.data?.json();
-  } catch {
-    return;
-  }
-  if (message?.v !== 1) return;
+self.addEventListener('activate', event => {
+  event.waitUntil(self.clients.claim());
+});
 
+self.addEventListener('push', event => {
   event.waitUntil((async () => {
-    const tag = `${message.kind}:${message.key}`;
-    await self.registration.showNotification(message.title, {
-      body: message.body,
-      tag,
-      data: { payload: message.payload, deliveryId: message.deliveryId },
-      icon: '/icons/Icon-192.png',
+    let data = {};
+    try {
+      data = event.data ? event.data.json() : {};
+    } catch {
+      return;
+    }
+    if (data.v !== 1 || typeof data.deliveryId !== 'string') return;
+
+    const title = typeof data.title === 'string' ? data.title : 'PoolCoachAI';
+    const body = typeof data.body === 'string' ? data.body : '';
+    const payload = typeof data.payload === 'string' ? data.payload : '';
+    const notificationId = String(data.notificationId ?? data.deliveryId);
+    const shownAt = new Date().toISOString();
+    await self.registration.showNotification(title, {
+      body,
+      tag: notificationId,
+      data: {
+        deliveryId: data.deliveryId,
+        notificationId,
+        kind: data.kind,
+        key: data.key,
+        payload,
+        ackUrl: data.ackUrl,
+      },
     });
 
+    const subscription = await self.registration.pushManager.getSubscription();
+    if (subscription && typeof data.ackUrl === 'string') {
+      try {
+        await fetch(data.ackUrl, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            endpoint: subscription.endpoint,
+            deliveryId: data.deliveryId,
+          }),
+        });
+      } catch {
+        // The browser notification was already shown; the server can only under-report it.
+      }
+    }
+    const shown = {
+      type: 'shown',
+      deliveryId: data.deliveryId,
+      notificationId,
+      kind: data.kind,
+      key: data.key,
+      title,
+      body,
+      shownAt,
+      payload,
+    };
     try {
-      const channel = new BroadcastChannel('pcai-push');
-      channel.postMessage({
-        v: 1,
-        type: 'shown',
-        deliveryId: message.deliveryId,
-        notificationId: message.notificationId,
-        kind: message.kind,
-        key: message.key,
-        title: message.title,
-        body: message.body,
-        shownAt: new Date().toISOString(),
-      });
+      const channel = new BroadcastChannel(SHOWN_CHANNEL);
+      channel.postMessage(shown);
       channel.close();
     } catch {
-      // Showing the notification takes priority over local inbox updates.
+      // Some older browser engines do not implement BroadcastChannel in workers.
     }
-
-    const ackUrl = message.ackUrl;
-    if (typeof ackUrl !== 'string' || !ackUrl.startsWith('https://')) return;
-    try {
-      const subscription = await self.registration.pushManager.getSubscription();
-      if (!subscription) return;
-      await fetch(ackUrl, {
-        method: 'POST',
-        headers: { 'content-type': 'text/plain' },
-        body: JSON.stringify({
-          endpoint: subscription.endpoint,
-          deliveryId: message.deliveryId,
-        }),
-      });
-    } catch {
-      // A missed acknowledgement is retried by the next registration cycle.
-    }
+    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of clients) client.postMessage(shown);
   })());
 });
 
-self.addEventListener('notificationclick', (event) => {
+self.addEventListener('notificationclick', event => {
   event.notification.close();
-  const payload = event.notification.data?.payload;
-  if (typeof payload !== 'string') return;
-
-  event.waitUntil((async () => {
-    const windows = await self.clients.matchAll({
-      type: 'window',
-      includeUncontrolled: true,
-    });
-    const client = windows.find((candidate) =>
-      new URL(candidate.url).origin === self.location.origin);
-    if (client) {
-      await client.focus();
-      try {
-        const channel = new BroadcastChannel('pcai-push');
-        channel.postMessage({ type: 'tap', payload });
-        channel.close();
-      } catch {
-        // The visible app can still handle taps from its launch URL.
+  const data = event.notification.data ?? {};
+  const payload = typeof data.payload === 'string' ? data.payload : '';
+  const target = payload ? `/?n=${encodeURIComponent(payload)}` : '/';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async clients => {
+      const client = clients.find(candidate => 'focus' in candidate);
+      if (client) {
+        client.postMessage({ type: 'tap', payload });
+        return client.focus();
       }
-      return;
-    }
-    await self.clients.openWindow(`/?n=${encodeURIComponent(payload)}`);
-  })());
+      return self.clients.openWindow(target);
+    }),
+  );
 });
